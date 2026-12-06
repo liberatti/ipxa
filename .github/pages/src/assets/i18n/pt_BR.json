@@ -28,8 +28,8 @@
   "METRICS": {
     "LATENCY": {
       "LABEL": "Capacidade de Resposta",
-      "VALUE": "1716 req/s",
-      "CAPTION": "100 usuários simultâneos em ~54ms (0% falhas)"
+      "VALUE": "1865 req/s",
+      "CAPTION": "100 usuários simultâneos em ~48ms (0% falhas)"
     },
     "FEEDS": {
       "LABEL": "Feeds de Ameaças",

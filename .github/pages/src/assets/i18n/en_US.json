@@ -28,8 +28,8 @@
   "METRICS": {
     "LATENCY": {
       "LABEL": "Response Capacity",
-      "VALUE": "1716 req/s",
-      "CAPTION": "100 concurrent users in ~54ms with 0% errors"
+      "VALUE": "1865 req/s",
+      "CAPTION": "100 concurrent users in ~48ms with 0% errors"
     },
     "FEEDS": {
       "LABEL": "Threat Feeds",

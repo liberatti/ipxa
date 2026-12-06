@@ -16,7 +16,7 @@
 
 ---
 
-**IPXA** is a private-by-design platform for threat intelligence aggregation. It provides instant IP reputation queries, GeoIP lookups, and orchestration for **31 pre-configured feeds** (16 Real-time Blackhole Lists, 11 trusted bypass/allowlists, and 4 GeoIP/ASN providers), running entirely on your own infrastructure with zero cloud dependencies and sub-5ms response times.
+**IPXA** is a private-by-design platform for threat intelligence aggregation. It provides instant IP reputation queries, GeoIP lookups, and orchestration for **31 pre-configured feeds** (16 Real-time Blackhole Lists, 11 trusted bypass/allowlists, and 4 GeoIP/ASN providers), running entirely on your own infrastructure with zero cloud dependencies and high-throughput in-memory lookups.
 
 ---
 
@@ -31,7 +31,9 @@
 
 ## 📊 Performance & Load Benchmark
 
-Locust benchmark simulating **100 concurrent clients × 50 requests** (5,000 total) against `GET /ipxa/api/ip/info/{ip}` using the FireHOL Level 1 feed (`936.47 req/s`, `68 ms` median, `91 ms` p95, `0%` errors):
+<!-- PERF_SUMMARY_START -->
+Tested with **100 simultaneous users** (56,295 requests): **1,865 req/s** throughput, **45 ms** typical response time, and **100.00%** success rate.
+<!-- PERF_SUMMARY_END -->
 
 <div align="center">
 
@@ -39,13 +41,16 @@ Locust benchmark simulating **100 concurrent clients × 50 requests** (5,000 tot
 
 </div>
 
-> Regenerate the chart from a Locust CSV run (`locust -f tests/locustfile.py --headless -u 100 -r 100 --csv=load_stats`) with `python3 tests/generate_perf_chart.py --csv load_stats`.
+- **Throughput (`req/s`)**: How many IP lookups the server handles per second.
+- **Min / Avg**: Fastest (cached) and overall average response time in milliseconds.
+- **p95 Latency**: Response time under which `95%` of all requests finish.
+- **Success Rate**: Percentage of requests completed with HTTP `200 OK` without errors.
 
 ---
 
 ## ⚡ Key Highlights
 
-- 🚀 **Ultra-low Latency**: Sub-5ms local reputation and GeoIP lookups.
+- 🚀 **High Throughput & Low Latency**: In-memory `PyTricia` radix lookups + thread-safe `TTLCache` (`1,500+ req/s` sustained).
 - 🔒 **100% Private & On-Premise**: No queries, metadata, or IP addresses ever leave your network. Air-gap friendly.
 - 💰 **Zero Cost & No Rate Limits**: Self-hosted alternative to expensive SaaS IP intelligence APIs.
 - 🛡️ **RBL & Allowlist Orchestration**: Dynamic ingestion of **31 curated feeds** across threat RBLs, trusted crawlers/CDNs, and GeoIP/ASN databases.
@@ -78,21 +83,21 @@ The **Admin Dashboard** (accessible at `/ipxa/admin`) provides a high-contrast w
 
 ```yaml
 volumes:
-  ipxa_data:
+  data:
 
 services:
-  ipxa:
+  app:
     image: liberatti/ipxa:latest
     ports:
-      - "127.0.0.1:5001:5000"
+      - "5000:5000"
     environment:
-      - ADMIN_PASSWORD=xxxxxxxxxxxxx
-      - API_KEY=xxxxxxxxxxxxx
-      - JWT_SECRET_KEY=xxxxxxxxxxxxx
+      - ADMIN_PASSWORD=change-me
+      - API_KEY=change-me
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-in-production}
       - LOGLEVEL=INFO
       - SECURITY_ENABLED=true
     volumes:
-      - ipxa_data:/opt/ipxa/data
+      - data:/data
     deploy:
       resources:
         limits:
@@ -104,7 +109,7 @@ Run the container:
 ```bash
 docker compose up -d
 ```
-Access the Dashboard at: **`http://localhost:5001/ipxa/admin`**
+Access the Dashboard at: **`http://localhost:5000/ipxa`**
 
 ---
 
@@ -312,24 +317,6 @@ Example `GET /ipxa/api/feed?type=reputation&page=1&per_page=10` response:
 
 ---
 
-## 🔌 RBL Feed Management
-
-Feeds can be configured via JSON files in `config/` or dynamically edited in the Admin Dashboard:
-
-| Field | Description |
-| :--- | :--- |
-| `name` | Human-friendly identifier for the feed |
-| `slug` | Unique internal identifier |
-| `type` | `reputation` (threat scoring) or `bypass` (allowlisting) |
-| `format` | `cdir_text` (plain text URL), `cdir_gz` (compressed URL), or `embedded` (manual CIDR list) |
-| `source` | Public download URL (when format is remote) |
-| `data` | Array of CIDRs / IPs (when format is `embedded`) |
-| `risk_score` | Weighted score contribution (0-10) |
-| `update_interval` | Automatic synchronization interval (`hourly`, `daily`) |
-| `credentials` | Optional provider credentials (`token` for `ipinfo`, `username`/`password` for `iblocklist`, `account_id`/`license_key` for `maxmind`) configured via the Admin Dashboard |
-
----
-
 ## 📦 Integrated Feeds Catalog (`config/`)
 
 All feeds below are pre-configured in [`config/`](config/) and can be enabled, customized, or extended directly from the Admin Dashboard.
@@ -379,47 +366,6 @@ All feeds below are pre-configured in [`config/`](config/) and can be enabled, c
 | `IPInfo Lite` | `ipinfo` | `80` | `daily` | IPInfo Lite GeoIP & ASN dataset. |
 | `ip2asn-combined` | `iptoasn` | `70` | `daily` | IPtoASN combined IP-to-ASN & country mapping. |
 | `ipverse-country-ip-blocks` | `ipverse` | `60` | `daily` | IPverse country-level IPv4/IPv6 CIDR blocks. |
-
----
-
-## 🔄 Release & CI/CD Workflow
-
-IPXA follows an automated release lifecycle managed by GitHub Actions workflows:
-
-```mermaid
-flowchart LR
-    A["Push to v1.0.x-rc"] --> B["CI / develop"]
-    B --> C["Docker Hub: liberatti/ipxa:v1.0.x-rc"]
-    C --> D["Pull Request to main"]
-    D --> E["PR Merged"]
-    E --> F["CI / main"]
-    F --> G["Docker Hub: v1.0.x & latest"]
-    F --> H["Git Tag: v1.0.x"]
-    F --> I["Delete v1.0.x-rc branch"]
-    F --> J["GitHub Release & Close Milestone"]
-```
-
-### 1. Push to Release Candidate Branch (`v1.0.x-rc` / `v*-fix`)
-
-When committing and pushing to a release candidate branch (e.g., `v1.0.11-rc` or `v*-fix`):
-- **Code Check & Lint**: Runs code quality checks (`flake8`) and security validation.
-- **Multi-Architecture Build**: Builds Docker images across `linux/amd64` and `linux/arm64`.
-- **Pre-Release Docker Image**: Generates and pushes the multi-arch manifest to Docker Hub tagged with the branch name:
-  ```bash
-  docker pull liberatti/ipxa:v1.0.x-rc
-  ```
-- **Production Safety**: The `latest` tag is **not** modified during candidate branch builds.
-
-### 2. Merge Pull Request to `main`
-
-When a Pull Request from a `v1.0.x-rc` (or `v*-fix`) branch is merged into `main`:
-- **Version Resolution**: Automatically extracts the release version from the source branch (e.g., `v1.0.11-rc` &rarr; `v1.0.11`).
-- **Production Docker Images**: Builds and pushes the multi-arch image to Docker Hub under two tags:
-  * `liberatti/ipxa:v1.0.x` (e.g., `liberatti/ipxa:v1.0.11`)
-  * `liberatti/ipxa:latest`
-- **Git Tagging**: Automatically creates and pushes the release tag `v1.0.x` to the repository.
-- **Branch Cleanup**: Automatically deletes the merged source branch (`v1.0.x-rc`) from the remote repository.
-- **GitHub Release & Milestone**: Compiles release notes from merged PRs and closed issues, attaches the release notes, publishes the GitHub Release, and closes the corresponding milestone.
 
 ---
 

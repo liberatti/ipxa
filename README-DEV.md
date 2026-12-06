@@ -111,3 +111,62 @@ docker build -f packaging/Dockerfile.deb \
   --build-arg DEB_RELEASE=1 \
   -t ipxa-deb:ubuntu24 .
 ```
+
+---
+
+## 🔌 RBL Feed Management
+
+Feeds can be configured via JSON files in `config/` or dynamically edited in the Admin Dashboard:
+
+| Field | Description |
+| :--- | :--- |
+| `name` | Human-friendly identifier for the feed |
+| `slug` | Unique internal identifier |
+| `type` | `reputation` (threat scoring) or `bypass` (allowlisting) |
+| `format` | `cdir_text` (plain text URL), `cdir_gz` (compressed URL), or `embedded` (manual CIDR list) |
+| `source` | Public download URL (when format is remote) |
+| `data` | Array of CIDRs / IPs (when format is `embedded`) |
+| `risk_score` | Weighted score contribution (0-10) |
+| `update_interval` | Automatic synchronization interval (`hourly`, `daily`) |
+| `credentials` | Optional provider credentials (`token` for `ipinfo`, `username`/`password` for `iblocklist`, `account_id`/`license_key` for `maxmind`) configured via the Admin Dashboard |
+
+---
+
+## 🔄 Release & CI/CD Workflow
+
+IPXA follows an automated release lifecycle managed by GitHub Actions workflows:
+
+```mermaid
+flowchart LR
+    A["Push to v1.0.x-rc"] --> B["CI / develop"]
+    B --> C["Docker Hub: liberatti/ipxa:v1.0.x-rc"]
+    C --> D["Pull Request to main"]
+    D --> E["PR Merged"]
+    E --> F["CI / main"]
+    F --> G["Docker Hub: v1.0.x & latest"]
+    F --> H["Git Tag: v1.0.x"]
+    F --> I["Delete v1.0.x-rc branch"]
+    F --> J["GitHub Release & Close Milestone"]
+```
+
+### 1. Push to Release Candidate Branch (`v1.0.x-rc` / `v*-fix`)
+
+When committing and pushing to a release candidate branch (e.g., `v1.0.11-rc` or `v*-fix`):
+- **Code Check & Lint**: Runs code quality checks (`flake8`) and security validation.
+- **Multi-Architecture Build**: Builds Docker images across `linux/amd64` and `linux/arm64`.
+- **Pre-Release Docker Image**: Generates and pushes the multi-arch manifest to Docker Hub tagged with the branch name:
+  ```bash
+  docker pull liberatti/ipxa:v1.0.x-rc
+  ```
+- **Production Safety**: The `latest` tag is **not** modified during candidate branch builds.
+
+### 2. Merge Pull Request to `main`
+
+When a Pull Request from a `v1.0.x-rc` (or `v*-fix`) branch is merged into `main`:
+- **Version Resolution**: Automatically extracts the release version from the source branch (e.g., `v1.0.11-rc` &rarr; `v1.0.11`).
+- **Production Docker Images**: Builds and pushes the multi-arch image to Docker Hub under two tags:
+  * `liberatti/ipxa:v1.0.x` (e.g., `liberatti/ipxa:v1.0.11`)
+  * `liberatti/ipxa:latest`
+- **Git Tagging**: Automatically creates and pushes the release tag `v1.0.x` to the repository.
+- **Branch Cleanup**: Automatically deletes the merged source branch (`v1.0.x-rc`) from the remote repository.
+- **GitHub Release & Milestone**: Compiles release notes from merged PRs and closed issues, attaches the release notes, publishes the GitHub Release, and closes the corresponding milestone.

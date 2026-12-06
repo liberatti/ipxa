@@ -10,20 +10,21 @@ DEFAULT_OUTPUT = PAGES_DIR / "assets" / "performance-chart.svg"
 PAGES_COMPONENT_TS = PAGES_DIR / "app" / "app.component.ts"
 PAGES_EN_JSON = PAGES_DIR / "assets" / "i18n" / "en_US.json"
 PAGES_PT_JSON = PAGES_DIR / "assets" / "i18n" / "pt_BR.json"
+README_MD = REPO_ROOT / "README.md"
 
 DEFAULT_METRICS = {
     "clients": 100,
-    "requests": 5000,
+    "requests": 56295,
     "failures": 0,
-    "rps": 936.47,
-    "min_ms": 4,
-    "avg_ms": 68,
-    "med_ms": 68,
-    "p75_ms": 78,
-    "p90_ms": 85,
-    "p95_ms": 91,
+    "rps": 1865.17,
+    "min_ms": 2,
+    "avg_ms": 48,
+    "med_ms": 45,
+    "p75_ms": 58,
+    "p90_ms": 74,
+    "p95_ms": 86,
     "p99_ms": 120,
-    "max_ms": 260,
+    "max_ms": 293,
 }
 
 
@@ -53,57 +54,38 @@ def _load_from_locust_csv(prefix: str) -> dict:
 
 
 def render_svg(m: dict) -> str:
-    """Render a crisp, self-contained SVG performance chart."""
-    w, h = 920, 440
+    """Render a crisp, self-contained horizontal bar SVG performance chart."""
+    w, h = 920, 336
     success_rate = ((m["requests"] - m["failures"]) / m["requests"] * 100.0) if m["requests"] else 0.0
 
-    bars = [
-        ("Min", m["min_ms"], "#10b981"),
-        ("p50 (Med)", m["med_ms"], "#3b82f6"),
-        ("Avg", m["avg_ms"], "#3b82f6"),
-        ("p75", m["p75_ms"], "#6366f1"),
-        ("p90", m["p90_ms"], "#6366f1"),
-        ("p95", m["p95_ms"], "#8b5cf6"),
-        ("p99", m["p99_ms"], "#f59e0b"),
-        ("Max", m["max_ms"], "#ef4444"),
+    rows = [
+        ("Min", m["min_ms"], "Fastest (cached)", "#10b981"),
+        ("Avg", m["avg_ms"], "Overall average", "#3b82f6"),
+        ("p95", m["p95_ms"], "95% of requests under", "#8b5cf6"),
     ]
 
-    chart_x, chart_y = 72, 165
-    chart_w, chart_h = 808, 215
-    max_val = max(300, int(max(v for _, v, _ in bars) * 1.15))
+    max_val = max(100, int(max(v for _, v, _, _ in rows) * 1.15))
+    track_x, track_w = 135, 585
+    bar_h = 28
+    start_y, row_gap = 166, 48
 
-    grid_lines = []
-    for i in range(5):
-        val = round(max_val * i / 4)
-        y = chart_y + chart_h - (chart_h * i / 4)
-        grid_lines.append(
-            f'<line x1="{chart_x}" y1="{y:.1f}" x2="{chart_x + chart_w}" y2="{y:.1f}" '
-            f'stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 4"/>'
-            f'<text x="{chart_x - 10}" y="{y + 4:.1f}" text-anchor="end" '
-            f'font-size="11" fill="#64748b">{val} ms</text>'
-        )
-
-    bar_elems = []
-    slot_w = chart_w / len(bars)
-    bar_w = 54
-    for idx, (label, val, color) in enumerate(bars):
-        bh = (val / max_val) * chart_h
-        bx = chart_x + idx * slot_w + (slot_w - bar_w) / 2
-        by = chart_y + chart_h - bh
-        cx = bx + bar_w / 2
-        bar_elems.append(
-            f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_w}" height="{bh:.1f}" '
-            f'rx="6" fill="{color}" opacity="0.9"/>'
-            f'<text x="{cx:.1f}" y="{by - 8:.1f}" text-anchor="middle" '
-            f'font-size="12" font-weight="600" fill="#0f172a">{val} ms</text>'
-            f'<text x="{cx:.1f}" y="{chart_y + chart_h + 22}" text-anchor="middle" '
-            f'font-size="12" fill="#475569">{label}</text>'
+    row_elems = []
+    for idx, (label, val, note, color) in enumerate(rows):
+        y = start_y + idx * row_gap
+        fill_w = max(8.0, (val / max_val) * track_w)
+        text_y = y + 19
+        row_elems.append(
+            f'<text x="52" y="{text_y}" font-size="14" font-weight="700" fill="#0f172a">{label}</text>'
+            f'<rect x="{track_x}" y="{y}" width="{track_w}" height="{bar_h}" rx="8" fill="#f1f5f9"/>'
+            f'<rect x="{track_x}" y="{y}" width="{fill_w:.1f}" height="{bar_h}" rx="8" fill="{color}" opacity="0.9"/>'
+            f'<text x="{track_x + track_w + 16}" y="{text_y}" font-size="14" font-weight="700" fill="#0f172a">{val} ms</text>'
+            f'<text x="{track_x + track_w + 76}" y="{text_y}" font-size="12" fill="#64748b">{note}</text>'
         )
 
     cards = [
         ("Throughput", f"{m['rps']:.2f} req/s", "#2563eb"),
-        ("Median / Avg", f"{m['med_ms']} ms / {m['avg_ms']} ms", "#0ea5e9"),
-        ("p95 / p99 Latency", f"{m['p95_ms']} ms / {m['p99_ms']} ms", "#7c3aed"),
+        ("Avg Latency", f"{m['avg_ms']} ms", "#0ea5e9"),
+        ("p95 Latency", f"{m['p95_ms']} ms", "#7c3aed"),
         ("Success Rate", f"{success_rate:.2f}% ({m['requests']:,})", "#059669"),
     ]
     card_elems = []
@@ -127,9 +109,7 @@ def render_svg(m: dict) -> str:
   <text x="52" y="34" font-size="18" font-weight="700" fill="#0f172a">IPXA API Load Test — GET /ipxa/api/ip/info/{{ip}}</text>
   <text x="52" y="53" font-size="12" fill="#64748b">{m['clients']} concurrent clients • {m['requests']:,} total requests • FireHOL Level 1 feed (PyTricia + Gunicorn CoW)</text>
   {''.join(card_elems)}
-  {''.join(grid_lines)}
-  <line x1="{chart_x}" y1="{chart_y + chart_h}" x2="{chart_x + chart_w}" y2="{chart_y + chart_h}" stroke="#cbd5e1" stroke-width="1.5"/>
-  {''.join(bar_elems)}
+  {''.join(row_elems)}
   <text x="{w - 40}" y="{h - 14}" text-anchor="end" font-size="11" fill="#94a3b8">Generated from Locust benchmark</text>
 </svg>
 """
@@ -165,11 +145,33 @@ def update_pages_metric_card(m: dict) -> None:
                 )
 
 
+def update_readme_benchmark(m: dict) -> None:
+    """Update the summary line in README.md's Performance & Load Benchmark section."""
+    if not README_MD.exists():
+        return
+    success_rate = ((m["requests"] - m["failures"]) / m["requests"] * 100.0) if m["requests"] else 0.0
+    summary = (
+        f"Tested with **{m['clients']} simultaneous users** ({m['requests']:,} requests): "
+        f"**{round(m['rps']):,} req/s** throughput, **{m['med_ms']} ms** typical response time, "
+        f"and **{success_rate:.2f}%** success rate."
+    )
+    text = README_MD.read_text(encoding="utf-8")
+    updated = re.sub(
+        r"(<!-- PERF_SUMMARY_START -->\n).*?(\n<!-- PERF_SUMMARY_END -->)",
+        rf"\g<1>{summary}\g<2>",
+        text,
+        flags=re.DOTALL,
+    )
+    if updated != text:
+        README_MD.write_text(updated, encoding="utf-8")
+
+
 def update_all_perf_assets(m: dict, out_path: Path = DEFAULT_OUTPUT) -> None:
-    """Write the performance SVG chart and sync the .github/pages metric card."""
+    """Write the performance SVG chart and sync the .github/pages metric card and README."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(render_svg(m), encoding="utf-8")
     update_pages_metric_card(m)
+    update_readme_benchmark(m)
 
 
 def main() -> None:
