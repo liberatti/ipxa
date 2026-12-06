@@ -68,4 +68,3 @@ def get(key, default=None):
 def init(values: dict = None):
     if values:
         globals().update(values)
-

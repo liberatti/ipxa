@@ -1,67 +1,49 @@
 <div class="login-page">
-  <div class="login-background">
-    <div class="radial-glow"></div>
-    <div class="grid-overlay"></div>
-  </div>
+  <!-- Left Authentication Panel (VMware Clarity Split Layout) -->
+  <aside class="login-panel">
+    @if (isLoading()) {
+    <mat-progress-bar mode="indeterminate" class="login-progress"></mat-progress-bar>
+    }
 
-  <!-- Top Navigation Header -->
-  <header class="login-topbar">
-    <div class="topbar-brand">
-      <span class="topbar-title" translate="AUTH.LOGIN.TITLE"></span>
-      <span class="topbar-divider">/</span>
-      <span class="topbar-subtitle" translate="AUTH.LOGIN.CLIENT_SUBTITLE"></span>
-    </div>
-
-    <div class="topbar-actions">
-      <button type="button" [matMenuTriggerFor]="langMenu" class="topbar-action-btn"
-        [attr.aria-label]="'AUTH.LOGIN.SELECT_LANG' | translate">
-        <mat-icon class="action-icon">language</mat-icon>
-        <span class="lang-text">{{ currentLang() === 'en_US' ? 'EN' : 'PT' }}</span>
-        <mat-icon class="chevron-icon">arrow_drop_down</mat-icon>
-      </button>
-      <mat-menu #langMenu="matMenu" class="compact-menu">
-        @for (lang of languages; track lang.code) {
-        <button mat-menu-item (click)="setLanguage(lang.code)" [class.active-item]="currentLang() === lang.code">
-          <span [translate]="lang.labelKey"></span>
-        </button>
-        }
-      </mat-menu>
-
-      <button type="button" (click)="toggleTheme()" class="topbar-icon-btn"
-        [attr.aria-label]="(isDarkTheme() ? 'NAVBAR.THEME_LIGHT' : 'NAVBAR.THEME_DARK') | translate"
-        [matTooltip]="(isDarkTheme() ? 'NAVBAR.THEME_LIGHT' : 'NAVBAR.THEME_DARK') | translate">
-        <mat-icon>{{ isDarkTheme() ? 'light_mode' : 'dark_mode' }}</mat-icon>
-      </button>
-    </div>
-  </header>
-
-  <!-- Login Card Container -->
-  <main class="login-container animate-in">
-    <mat-card class="login-card">
-      <div class="card-accent-bar"></div>
-
-      @if (isLoading()) {
-      <mat-progress-bar mode="indeterminate" class="login-progress"></mat-progress-bar>
-      }
-
-      <div class="card-header">
+    <!-- Top Bar: Brand & Language Selector -->
+    <header class="panel-topbar">
+      <div class="brand-lockup">
         <div class="logo-box">
           <img src="assets/logo.png" [alt]="'AUTH.LOGIN.TITLE' | translate" class="logo-img">
         </div>
-        <div class="brand-text-block">
-          <h1 class="brand-title" translate="AUTH.LOGIN.TITLE"></h1>
+        <div class="brand-text">
+          <span class="brand-title" translate="AUTH.LOGIN.TITLE"></span>
           <span class="brand-subtitle" translate="AUTH.LOGIN.CLIENT_SUBTITLE"></span>
         </div>
       </div>
 
-      <div class="card-lead">
-        <h2 class="sign-in-title" translate="AUTH.LOGIN.SIGN_IN_TITLE"></h2>
+      <div class="topbar-actions">
+        <button type="button" [matMenuTriggerFor]="langMenu" class="lang-btn"
+          [attr.aria-label]="'AUTH.LOGIN.SELECT_LANG' | translate">
+          <mat-icon class="action-icon">language</mat-icon>
+          <span class="lang-text">{{ currentLang() === 'en_US' ? 'EN' : 'PT' }}</span>
+          <mat-icon class="chevron-icon">arrow_drop_down</mat-icon>
+        </button>
+        <mat-menu #langMenu="matMenu" class="compact-menu">
+          @for (lang of languages; track lang.code) {
+          <button mat-menu-item (click)="setLanguage(lang.code)" [class.active-item]="currentLang() === lang.code">
+            <span [translate]="lang.labelKey"></span>
+          </button>
+          }
+        </mat-menu>
+      </div>
+    </header>
+
+    <!-- Main Form Area -->
+    <main class="panel-main">
+      <div class="form-header">
+        <h1 class="sign-in-title" translate="AUTH.LOGIN.SIGN_IN_TITLE"></h1>
         <p class="sign-in-subtitle" translate="AUTH.LOGIN.SIGN_IN_SUBTITLE"></p>
       </div>
 
       <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form">
         @if (errorMessage()) {
-        <div class="error-box animate-in">
+        <div class="error-box" role="alert">
           <mat-icon>error_outline</mat-icon>
           <span>{{ errorMessage() }}</span>
         </div>
@@ -69,8 +51,8 @@
 
         <div class="form-group">
           <label class="form-label" for="login-email" translate="AUTH.LOGIN.EMAIL_LABEL"></label>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="form-field">
-            <mat-icon matPrefix class="field-icon">account_circle</mat-icon>
+          <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic" class="form-field">
+            <mat-icon matPrefix class="field-icon">person_outline</mat-icon>
             <input id="login-email" matInput type="email" formControlName="email"
               [placeholder]="'AUTH.LOGIN.EMAIL_PLACEHOLDER' | translate" autocomplete="username">
           </mat-form-field>
@@ -81,7 +63,7 @@
 
         <div class="form-group">
           <label class="form-label" for="login-password" translate="AUTH.LOGIN.PASSWORD_LABEL"></label>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="form-field">
+          <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic" class="form-field">
             <mat-icon matPrefix class="field-icon">lock_outline</mat-icon>
             <input id="login-password" matInput [type]="showPassword() ? 'text' : 'password'" formControlName="password"
               [placeholder]="'AUTH.LOGIN.PASSWORD_PLACEHOLDER' | translate" autocomplete="current-password">
@@ -99,27 +81,49 @@
         <div class="form-actions">
           <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || isLoading()"
             class="btn-login">
-            @if (!isLoading()) {
-            <mat-icon class="btn-icon">arrow_forward</mat-icon>
-            }
             <span>
               {{ (isLoading() ? 'AUTH.LOGIN.BTN_AUTHENTICATING' : 'AUTH.LOGIN.BTN_LOGIN') | translate }}
             </span>
+            @if (!isLoading()) {
+            <mat-icon class="btn-icon">arrow_forward</mat-icon>
+            }
           </button>
         </div>
-
-        <div class="card-footer-meta">
-          <span class="version-tag">{{ version }}</span>
-        </div>
       </form>
-    </mat-card>
+    </main>
 
-    <!-- Bottom Footer -->
-    <footer class="login-footer">
-      <div class="copyright-row">
-        <span>{{ 'AUTH.LOGIN.FOOTER' | translate:{ year: currentYear } }}</span>
-        <span class="footer-separator">·</span>
-      </div>
+    <!-- Panel Footer -->
+    <footer class="panel-footer">
+      <span class="copyright-text">{{ 'AUTH.LOGIN.FOOTER' | translate:{ year: currentYear } }}</span>
+      <span class="version-tag">{{ version }}</span>
     </footer>
-  </main>
+  </aside>
+
+  <!-- Right Enterprise Visual Canvas (VMware vSphere / Clarity Aesthetic) -->
+  <section class="login-showcase" aria-hidden="true">
+    <div class="showcase-bg">
+      <div class="showcase-grid"></div>
+      <div class="showcase-glow-primary"></div>
+      <div class="showcase-glow-secondary"></div>
+      <div class="showcase-facets"></div>
+    </div>
+
+    <div class="showcase-content">
+      <div class="showcase-badge">
+        <span class="status-pulse-dot"></span>
+        <span translate="AUTH.LOGIN.SYSTEM_STATUS"></span>
+      </div>
+
+      <h2 class="showcase-headline" translate="AUTH.LOGIN.SECURITY_BADGE"></h2>
+      <p class="showcase-subtext" translate="AUTH.LOGIN.SUBTITLE"></p>
+
+      <div class="showcase-divider"></div>
+
+      <div class="showcase-meta">
+        <span class="meta-chip" translate="AUTH.LOGIN.TITLE"></span>
+        <span class="meta-separator">/</span>
+        <span class="meta-label" translate="AUTH.LOGIN.CLIENT_SUBTITLE"></span>
+      </div>
+    </div>
+  </section>
 </div>

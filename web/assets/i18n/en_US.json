@@ -5,11 +5,19 @@
     "FEEDS": "Feeds",
     "IP_LOOKUP": "IP Lookup",
     "LOGOUT": "Logout",
-    "THEME_LIGHT": "Switch to Light Theme",
-    "THEME_DARK": "Switch to Dark Theme",
-    "TOGGLE_THEME": "Toggle Theme",
     "FOOTER_COPYRIGHT": "© 2026 ipxa · Advanced IP Intelligence Dashboard",
-    "FOOTER_TAG": "Open Source"
+    "FOOTER_TAG": "About"
+  },
+  "ABOUT": {
+    "TITLE": "About ipxa",
+    "SUBTITLE": "Threat Intelligence, GeoIP & RBL Orchestration Platform",
+    "DESCRIPTION": "IPXA is a private-by-design platform for threat intelligence aggregation, providing instant IP reputation queries, GeoIP lookups, and integration with Real-time Blackhole Lists (RBLs) and threat feeds directly on your own infrastructure.",
+    "LICENSE_LABEL": "License",
+    "LICENSE_VALUE": "Apache-2.0",
+    "REPOSITORY_LABEL": "Repository",
+    "REPOSITORY_CTA": "View on GitHub",
+    "CLOSE": "Close",
+    "ARIA_CLOSE": "Close about dialog"
   },
   "AUTH": {
     "LOGIN": {

@@ -28,14 +28,16 @@ def get_all() -> Response:
     types = ["reputation", "bypass", "geo"]
     if "type" in request.args:
         types = [request.args.get("type")]
+    name = request.args.get("name")
 
     with FeedDao() as dao:
         return response_data(
-            dao.get_all_by_type(types=types, pagination=get_pagination())
+            dao.get_all_by_type(types=types, pagination=get_pagination(), name=name)
         )
 
 
 @routes.route("/<string:name>", methods=["GET"])
+@has_any_authority(authorities=["superuser"], _internal=True)
 def get_by_name(name: str) -> Response:
     """
     Retrieves a feed by name or slug and returns it in plain text format (txt),

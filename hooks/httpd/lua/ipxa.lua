@@ -24,9 +24,14 @@ function ip_info_check(r)
         trusted = cached.trusted
     else
         local response_body = {}
+        local request_headers = {}
+        if config.API_KEY and config.API_KEY ~= "" then
+            request_headers["x-api-key"] = config.API_KEY
+        end
         local _, code, headers = http.request{
             url = config.API .. "/api/ip/info/" .. ip,
             method = "GET",
+            headers = request_headers,
             sink = ltn12.sink.table(response_body),
             create = function()
                 return tcp

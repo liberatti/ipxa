@@ -6,7 +6,7 @@ services:
     build: .
     image: liberatti/ipxa:latest
     environment:
-      - API_KEY=dev
+      - API_KEY=dev_api_key
       #      - SECURITY_ENABLED=false
       #      - IPINFO_TOKEN=
       #      - IBLOCKLIST_USERNAME=

@@ -1,21 +1,45 @@
 @baseUrl = http://localhost:5000/ipxa
-#@ip = 172.20.0.1
 @ip = 14.152.94.1
+@feedName = firehol_level1
+@feedId = 1
 @mail = admin@local
 @password = admin
-@api_key = dev
+@api_key = dev_api_key
+
+@access_token = {{oauth_login.response.body.access_token}}
+@refresh_token = {{oauth_login.response.body.refresh_token}}
+
+# ==============================================================================
+# Config & System
+# ==============================================================================
 
 ###
+# @name get_config
+# Returns application security configuration.
+GET {{baseUrl}}/api/config
+Accept: application/json
 
-# @name Info (com x-api-key)
-# Retrieves comprehensive GeoIP, ASN, and reputation data for a specific IP address.
-GET {{baseUrl}}/api/ip/info/{{ip}}
-content-type: application/json
+###
+# @name get_geo_countries
+# Returns available GeoIP countries configuration.
+GET {{baseUrl}}/api/config/geo
+Accept: application/json
 x-api-key: {{api_key}}
 
+###
+# @name get_stats
+# Returns active counts for cache, reputation/bypass feeds, RBL, and GeoIP entries.
+GET {{baseUrl}}/api/config/stats
+Accept: application/json
+x-api-key: {{api_key}}
+
+# ==============================================================================
+# OAuth / Authentication
+# ==============================================================================
 
 ###
 # @name oauth_login
+# Authenticates with email and password and returns access_token and refresh_token.
 POST {{baseUrl}}/api/oauth/login
 Content-Type: application/json
 
@@ -25,145 +49,117 @@ Content-Type: application/json
 }
 
 ###
-# Captura automática dos tokens
-@access_token = {{oauth_login.response.body.access_token}}
-@refresh_token = {{oauth_login.response.body.refresh_token}}
-
-###
 # @name oauth_refresh
+# Refreshes the access token using the Refresh-Token header.
 GET {{baseUrl}}/api/oauth/token
 Content-Type: application/json
 Refresh-Token: {{refresh_token}}
 
 ###
-# Captura automática dos tokens
-@access_token = {{oauth_refresh.response.body.access_token}}
+# @name oauth_401
+# Returns a 401 Unauthorized response.
+GET {{baseUrl}}/api/oauth/401
+Accept: application/json
+
+# ==============================================================================
+# IP Intelligence & Reputation
+# ==============================================================================
 
 ###
-
-# @name Info
-# Retrieves comprehensive GeoIP, ASN, and reputation data for a specific IP address.
+# @name ip_info_api_key
+# Retrieves comprehensive GeoIP, ASN, and reputation data (authenticated via x-api-key).
 GET {{baseUrl}}/api/ip/info/{{ip}}
-content-type: application/json
-
-response_headers:
-```
-Content-Type: application/json
-x-risk-score: 9
-x-cache: miss
-x-country-code: CN
-x-trusted: False
-```
-
-response:
-```json
-{
-  "ip": {
-    "address": "14.152.94.1",
-    "broadcast": "14.152.95.255",
-    "network": "14.152.80.0",
-    "prefix": 20,
-    "version": 4
-  },
-  "location": {
-    "city": null,
-    "continent": "Asia",
-    "country": "China",
-    "country_code": "CN", 
-    "country_name": "China",
-    "latitude": 34.7732,
-    "longitude": 113.722,
-    "region": null
-  },
-  "organization": {
-    "asn_description": "",
-    "asn_name": "CT-DONGGUAN-IDC CHINANET Guangdong province network",
-    "asn_number": 134763
-  },
-  "security": {
-    "reasons": [
-      "rbl:firehol_level1"
-    ],
-    "risk_score": 9,
-    "trusted": false
-  }
-}
-```
-###
-
-# @name Check
-# Simplified response focused on reputation and risk assessment.
-GET {{baseUrl}}/api/ip/check/{{ip}}
-
-response_headers:
-```
-Content-Type: application/json
-x-risk-score: 9
-x-cache: miss
-x-trusted: False
-```
-
-response:
-```json
-{
-  "ip": "14.152.94.1",
-  "reasons": [
-    "rbl:firehol_level1"
-  ],
-  "risk_score": 9
-}
-```
-###
-
-# @name Quick
-# Optimized for firewalls and middleware. Returns risk score in body and X-Risk-Score header.
-GET {{baseUrl}}/api/ip/quick/{{ip}}
-
-response_headers:
-```
-Content-Type: application/json
-x-risk-score: 9
-x-cache: miss
-x-trusted: False
-```
-
-response:
-```json
-
-{
-  "risk_score": 9
-}
-```
-
-###
-
-# @name get all feeds
-GET {{baseUrl}}/api/feed?type=bypass
+Accept: application/json
 x-api-key: {{api_key}}
 
-response_headers:
-```
-Content-Type: application/json
-```
+###
+# @name ip_info_bearer
+# Retrieves comprehensive GeoIP, ASN, and reputation data (authenticated via Bearer JWT).
+GET {{baseUrl}}/api/ip/info/{{ip}}
+Accept: application/json
+Authorization: Bearer {{access_token}}
 
-response:
-```json
+###
+# @name ip_check
+# Simplified response focused on reputation, risk_score, and reasons.
+GET {{baseUrl}}/api/ip/check/{{ip}}
+Accept: application/json
+x-api-key: {{api_key}}
+
+###
+# @name ip_quick
+# Minimal response optimized for firewalls/middleware (returns risk_score and x-risk-score header).
+GET {{baseUrl}}/api/ip/quick/{{ip}}
+Accept: application/json
+x-api-key: {{api_key}}
+
+# ==============================================================================
+# Feeds Management
+# ==============================================================================
+
+###
+# @name get_all_feeds
+# Lists feeds with optional type (reputation | bypass | geo), name, page, and per_page filters.
+GET {{baseUrl}}/api/feed?type=reputation&page=1&per_page=10
+Accept: application/json
+x-api-key: {{api_key}}
+
+###
+# @name get_all_feeds_bearer
+# Lists all feeds using Bearer JWT authentication.
+GET {{baseUrl}}/api/feed?page=1&per_page=10
+Accept: application/json
+Authorization: Bearer {{access_token}}
+
+###
+# @name get_feed_by_name
+# Exports a feed by name or slug in plain text (text/plain) format.
+GET {{baseUrl}}/api/feed/{{feedName}}
+Accept: text/plain
+x-api-key: {{api_key}}
+
+###
+# @name create_feed
+# Creates a new feed entry.
+POST {{baseUrl}}/api/feed
+Content-Type: application/json
+Authorization: Bearer {{access_token}}
 
 {
-  "feeds": [
-    {
-      "id": 1,
-      "name": "FeedTest",
-      "type": "reputation",
-      "url": "http://example.com/feed",
-      "description": "Feed de testes"
-    }
-  ],
-  "pagination": {
-    "total": 1,
-    "page": 1,
-    "per_page": 10
-  }
+  "name": "FeedTest",
+  "slug": "feed-test",
+  "provider": "custom",
+  "type": "reputation",
+  "format": "list",
+  "source": "http://example.com/feed.txt",
+  "update_interval": "daily",
+  "risk_score": 50,
+  "geo_score": 0,
+  "description": "Feed de testes"
 }
-```
+
 ###
+# @name update_feed
+# Updates an existing feed entry by ID.
+PUT {{baseUrl}}/api/feed/{{feedId}}
+Content-Type: application/json
+Authorization: Bearer {{access_token}}
+
+{
+  "name": "FeedTest",
+  "slug": "feed-test",
+  "provider": "custom",
+  "type": "reputation",
+  "format": "list",
+  "source": "http://example.com/feed.txt",
+  "update_interval": "daily",
+  "risk_score": 60,
+  "geo_score": 0,
+  "description": "Feed de testes atualizado"
+}
+
+###
+# @name delete_feed
+# Removes a feed entry by ID.
+DELETE {{baseUrl}}/api/feed/{{feedId}}
+Authorization: Bearer {{access_token}}

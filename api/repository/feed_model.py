@@ -116,28 +116,37 @@ class FeedDao(SQLite3DAO):
 
         return row
 
-    def get_all_by_type(self, types=None, pagination=None) -> list[dict]:
+    def get_all_by_type(self, types=None, pagination=None, name=None) -> list[dict]:
         """
-        Get all feeds by type with pagination.
+        Get all feeds by type with pagination and optional name filter.
 
         Args:
             types (list[str]): The types of feeds to retrieve.
             pagination (dict): The pagination parameters.
+            name (str | None): Optional case-insensitive substring filter on feed name.
 
         Returns:
             list[dict]: The list of feeds.
         """
         if types is None:
             types = ["reputation", "bypass", "geo"]
+        where_clauses = [f"type IN ({', '.join(['?'] * len(types))})"]
+        params = list(types)
+
+        if name and name.strip():
+            where_clauses.append("LOWER(name) LIKE ?")
+            params.append(f"%{name.strip().lower()}%")
+
+        where_sql = " AND ".join(where_clauses)
         sql = (
             f"SELECT "
             f" _id, name, provider, slug, type, source, description, format, update_interval, updated_on, risk_score, geo_score, data_json"
-            f" FROM {self.table_name} WHERE type IN ({', '.join(['?'] * len(types))})"
+            f" FROM {self.table_name} WHERE {where_sql}"
             f" ORDER BY _id DESC"
         )
-        count_sql = f"SELECT COUNT(*) AS total FROM {self.table_name} WHERE type IN ({', '.join(['?'] * len(types))})"
+        count_sql = f"SELECT COUNT(*) AS total FROM {self.table_name} WHERE {where_sql}"
         rows = []
-        total = self._query(count_sql, params=types, fetch=True)[0]["total"]
+        total = self._query(count_sql, params=params, fetch=True)[0]["total"]
 
         if pagination:
             page = pagination.get("page", 1)
@@ -148,7 +157,7 @@ class FeedDao(SQLite3DAO):
         else:
             pagination = {"total_elements": total, "page": 1, "per_page": total}
 
-        rs = self._query(sql, params=types, fetch=True)
+        rs = self._query(sql, params=params, fetch=True)
         if rs:
             rows = [self.to_dict(dict(row)) for row in rs]
         return {

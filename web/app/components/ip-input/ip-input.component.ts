@@ -108,9 +108,9 @@ export class IpInputComponent implements ControlValueAccessor {
           
           this.dialog.open(IpDetailsDialogComponent, {
             data: info,
-            width: '900px',
-            maxWidth: '95vw',
-            maxHeight: '85vh',
+            width: '1120px',
+            maxWidth: '96vw',
+            maxHeight: '92vh',
             panelClass: 'custom-dialog-container',
           });
         },
