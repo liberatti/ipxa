@@ -1,5 +1,6 @@
 import sqlite3
 from flask import Blueprint, request, Response
+import config
 from api.middleware.controllers.base_controller import (
     response_data,
     response_ok,
@@ -9,9 +10,38 @@ from api.middleware.controllers.base_controller import (
 from api.middleware.controllers.base_controller import has_any_authority
 from api.repository.feed_model import FeedDao
 from api.repository.rbl_model import RBLDao
-from api.tools.feed_tool import update_feed
+from api.tools.feed_tool import (
+    update_feed,
+    update_ip2asn,
+    update_ipinfo,
+    update_ipverse,
+    update_maxmind,
+)
 
 routes = Blueprint("feed", __name__)
+
+
+def _sync_feed(feed: dict) -> None:
+    """Triggers immediate sync for newly saved or updated feeds."""
+    provider = (feed.get("provider") or "").lower()
+    creds = feed.get("credentials") or {}
+    if provider == "ipinfo":
+        token = creds.get("token") or config.IPINFO_TOKEN
+        if not token:
+            raise ValueError("IPInfo token not configured")
+        update_ipinfo(token, feed)
+    elif provider == "maxmind":
+        account_id = creds.get("account_id") or config.MAXMIND_ACCOUNT_ID
+        license_key = creds.get("license_key") or config.MAXMIND_LICENSE_KEY
+        if not (account_id and license_key):
+            raise ValueError("MaxMind credentials not configured")
+        update_maxmind(account_id, license_key)
+    elif provider == "ipverse":
+        update_ipverse(feed)
+    elif provider == "iptoasn":
+        update_ip2asn(feed)
+    elif feed.get("format") != "custom":
+        update_feed(feed)
 
 
 @routes.route("", methods=["GET"])
@@ -28,14 +58,16 @@ def get_all() -> Response:
     types = ["reputation", "bypass", "geo"]
     if "type" in request.args:
         types = [request.args.get("type")]
+    name = request.args.get("name")
 
     with FeedDao() as dao:
         return response_data(
-            dao.get_all_by_type(types=types, pagination=get_pagination())
+            dao.get_all_by_type(types=types, pagination=get_pagination(), name=name)
         )
 
 
 @routes.route("/<string:name>", methods=["GET"])
+@has_any_authority(authorities=["superuser"], _internal=True)
 def get_by_name(name: str) -> Response:
     """
     Retrieves a feed by name or slug and returns it in plain text format (txt),
@@ -108,9 +140,9 @@ def save() -> Response:
         with FeedDao(auto_commit=True) as dao:
             if dao.persist(feed):
                 try:
-                    update_feed(feed)
-                except Exception:
-                    pass
+                    _sync_feed(feed)
+                except Exception as sync_err:
+                    return response_error(f"Feed created, but sync failed: {sync_err}")
                 return response_ok("Record created")
     except sqlite3.IntegrityError as e:
         if "UNIQUE constraint failed: feed.slug" in str(e):
@@ -142,9 +174,9 @@ def update(id: int) -> Response:
         with FeedDao(auto_commit=True) as dao:
             dao.update_by_id(id, feed)
         try:
-            update_feed(feed)
-        except Exception:
-            pass
+            _sync_feed(feed)
+        except Exception as sync_err:
+            return response_error(f"Feed updated, but sync failed: {sync_err}")
         return response_ok("Record updated")
     except sqlite3.IntegrityError as e:
         if "UNIQUE constraint failed: feed.slug" in str(e):
@@ -154,6 +186,22 @@ def update(id: int) -> Response:
         return response_error(f"Database constraint error: {e}")
     except Exception as e:
         return response_error(f"Failed to update feed: {e}")
+
+
+@routes.route("/<int:id>/sync", methods=["POST"])
+@has_any_authority(authorities=["superuser"], _internal=True)
+def sync_now(id: int) -> Response:
+    """Synchronizes an existing feed entry immediately."""
+    try:
+        with FeedDao(auto_commit=True) as dao:
+            feed = dao.get_by_id(id)
+            if not feed:
+                return response_error("Feed not found")
+            _sync_feed(feed)
+            dao.update_by_id(id, feed)
+        return response_ok("Feed synchronized")
+    except Exception as e:
+        return response_error(f"Failed to sync feed: {e}")
 
 
 @routes.route("/<int:id>", methods=["DELETE"])

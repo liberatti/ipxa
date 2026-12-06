@@ -25,11 +25,16 @@ else
     local httpc = http.new()
     httpc:set_timeout(2000)
 
+    local req_headers = {
+        ["Content-Type"] = "application/json",
+    }
+    if config.API_KEY and config.API_KEY ~= "" then
+        req_headers["x-api-key"] = config.API_KEY
+    end
+
     local res, err = httpc:request_uri(config.API .. "/api/ip/info/" .. ip, {
         method = "GET",
-        headers = {
-            ["Content-Type"] = "application/json",
-        },
+        headers = req_headers,
     })
 
     if res and res.status == 200 and res.headers then

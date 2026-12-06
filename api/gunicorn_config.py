@@ -59,6 +59,9 @@ def when_ready(server):
             fcntl.flock(f, fcntl.LOCK_UN)
             os.unlink(lock_file)
     threading.Thread(target=_scheduler, daemon=True).start()
+    from api.controllers.ip_controller import warm_indexes
+
+    warm_indexes()
     logger.info("IPXa started.")
 
 
@@ -90,7 +93,8 @@ def on_exit(server):
 
 workers = _config.WORKERS
 threads = _config.THREADS
-preload_app = False
+worker_class = os.environ.get("WORKER_CLASS", "gthread")
+preload_app = True
 bind = "0.0.0.0:5000"
 scheduler_started = False
 accesslog = "-" if _config.LOGLEVEL in ["DEBUG", "INFO"] else None

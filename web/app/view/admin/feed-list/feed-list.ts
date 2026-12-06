@@ -1,12 +1,14 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateDirective, TranslateService } from '@ngx-translate/core';
 import { FeedService } from '../../../services/feed.service';
 import { ConfigService, ConfigStats } from '../../../services/config.service';
@@ -28,8 +30,8 @@ import { ConfirmDialogComponent } from 'app/components/confirm-dialog/confirm-di
     MatCardModule, 
     MatDialogModule, 
     MatPaginatorModule,
-    MatFormFieldModule,
-    MatInputModule,
+    MatTooltipModule,
+    FormsModule,
     TranslatePipe,
     TranslateDirective
   ],
@@ -42,6 +44,9 @@ export class FeedListComponent implements OnInit {
   feedPA: PageMeta;
   searchQuery = signal<string>('');
   stats = signal<ConfigStats | null>(null);
+  isMobile = signal<boolean>(false);
+
+  private breakpointObserver = inject(BreakpointObserver);
 
   constructor(
     private feedService: FeedService,
@@ -52,29 +57,27 @@ export class FeedListComponent implements OnInit {
   ) {
     this.feedDS = new MatTableDataSource<Feed>();
     this.feedPA = new DefaultPageMeta();
-    this.setupFilterPredicate();
+
+    this.breakpointObserver
+      .observe(Breakpoints.XSmall)
+      .pipe(takeUntilDestroyed())
+      .subscribe(result => this.isMobile.set(result.matches));
   }
 
-  private setupFilterPredicate() {
-    this.feedDS.filterPredicate = (data: Feed, filter: string) => {
-      const normalizedFilter = filter.trim().toLowerCase();
-      if (!normalizedFilter) return true;
-      const name = (data.name || '').toLowerCase();
-      const provider = (data.provider || '').toLowerCase();
-      const source = (data.source || '').toLowerCase();
-      return name.includes(normalizedFilter) || provider.includes(normalizedFilter) || source.includes(normalizedFilter);
-    };
-  }
-
-  applyFilter(event: Event) {
+  onSearchInput(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
     this.searchQuery.set(filterValue);
-    this.feedDS.filter = filterValue.trim().toLowerCase();
+  }
+
+  onSearch() {
+    this.feedPA.page = 1;
+    this.updateGridTable();
   }
 
   clearFilter() {
     this.searchQuery.set('');
-    this.feedDS.filter = '';
+    this.feedPA.page = 1;
+    this.updateGridTable();
   }
 
   ngOnInit() {
@@ -90,7 +93,12 @@ export class FeedListComponent implements OnInit {
   }
 
   updateGridTable() {
-    this.feedService.get(this.feedPA).subscribe(res => {
+    const query = this.searchQuery().trim();
+    const request$ = query
+      ? this.feedService.getByName(query, this.feedPA)
+      : this.feedService.get(this.feedPA);
+
+    request$.subscribe(res => {
       if (res.metadata) {
         this.feedPA.total_elements = res.metadata.total_elements;
         this.feedDS.data = res.data;
@@ -104,7 +112,8 @@ export class FeedListComponent implements OnInit {
   openForm(feed?: Feed) {
     const dialogRef = this.dialog.open(FeedFormComponent, {
       data: feed || null,
-      width: '640px',
+      width: this.isMobile() ? '95vw' : '640px',
+      maxWidth: '95vw',
       panelClass: 'custom-dialog-container'
     });
 
@@ -152,6 +161,14 @@ export class FeedListComponent implements OnInit {
 
   getFeedUrl(name: string): string {
     return this.feedService.getFeedContentUrl(name);
+  }
+
+  needsCredentialsWarning(feed: Feed): boolean {
+    const provider = (feed.provider || '').toLowerCase();
+    return (
+      ['ipinfo', 'maxmind', 'iblocklist'].includes(provider) &&
+      feed.credentials_configured === false
+    );
   }
 }
 

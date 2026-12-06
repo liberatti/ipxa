@@ -3,17 +3,21 @@
     <h2 class="view-title" translate="FEEDS.LIST.TITLE"></h2>
   </div>
   <div class="header-actions">
-    <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-      <mat-icon matPrefix class="search-icon">search</mat-icon>
-      <input matInput [placeholder]="'FEEDS.LIST.SEARCH_PLACEHOLDER' | translate" [value]="searchQuery()"
-        (input)="applyFilter($event)" [attr.aria-label]="'FEEDS.LIST.SEARCH_ARIA' | translate">
+    <form class="search-group" (ngSubmit)="onSearch()">
+      <input type="text" class="search-input" [placeholder]="'FEEDS.LIST.SEARCH_PLACEHOLDER' | translate"
+        [value]="searchQuery()" (input)="onSearchInput($event)"
+        [attr.aria-label]="'FEEDS.LIST.SEARCH_ARIA' | translate">
       @if (searchQuery()) {
-      <button mat-icon-button matSuffix (click)="clearFilter()" class="clear-btn"
+      <button mat-icon-button type="button" (click)="clearFilter()" class="clear-btn"
         [attr.aria-label]="'ACTIONS.CLEAR' | translate">
         <mat-icon>close</mat-icon>
       </button>
       }
-    </mat-form-field>
+      <button mat-flat-button type="submit" class="btn-search"
+        [attr.aria-label]="'FEEDS.LIST.SEARCH_ARIA' | translate">
+        <mat-icon>search</mat-icon>
+      </button>
+    </form>
     <button mat-flat-button color="primary" (click)="openForm()" class="btn-create">
       <mat-icon>add</mat-icon>
       <span translate="FEEDS.LIST.BTN_CREATE"></span>
@@ -79,6 +83,80 @@
 }
 
 <mat-card class="flat-table-card">
+  @if (isMobile()) {
+  <div class="mobile-feed-list">
+    @for (feed of feedDS.filteredData; track feed._id ?? feed.slug) {
+    <div class="mobile-feed-card">
+      <div class="mobile-card-header">
+        <div class="feed-name-cell">
+          @if (feed.type !== 'geo') {
+          <a [href]="getFeedUrl(feed.name)" target="_blank" class="feed-name feed-link">{{feed.name}}</a>
+          } @else {
+          <span class="feed-name">{{feed.name}}</span>
+          }
+          <small class="feed-slug">{{feed.slug}}</small>
+        </div>
+        <div class="mobile-card-actions">
+          @if (needsCredentialsWarning(feed)) {
+          <button mat-icon-button (click)="openForm(feed)" class="action-btn cred-warn-btn"
+            [matTooltip]="'FEEDS.LIST.CREDENTIALS_MISSING_TOOLTIP' | translate"
+            [attr.aria-label]="'FEEDS.LIST.CREDENTIALS_MISSING_TOOLTIP' | translate">
+            <mat-icon>warning_amber</mat-icon>
+          </button>
+          }
+          <button mat-icon-button color="primary" (click)="openForm(feed)" class="action-btn"
+            [attr.aria-label]="'FEEDS.LIST.BTN_EDIT' | translate">
+            <mat-icon>edit</mat-icon>
+          </button>
+          @if (feed.type !== 'geo') {
+          <button mat-icon-button color="warn" (click)="onRemove(feed._id!)" class="action-btn"
+            [attr.aria-label]="'FEEDS.LIST.BTN_DELETE' | translate">
+            <mat-icon>delete</mat-icon>
+          </button>
+          }
+        </div>
+      </div>
+
+      <div class="mobile-card-meta">
+        <div class="meta-item">
+          <span class="meta-label" translate="FEEDS.LIST.COL_PROVIDER"></span>
+          <span class="meta-value">{{feed.provider}}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label" translate="FEEDS.LIST.COL_TYPE"></span>
+          <span class="badge" [class]="feed.type">{{feed.type}}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label" translate="FEEDS.LIST.COL_FORMAT"></span>
+          <code class="small-code">{{feed.format}}</code>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label" translate="FEEDS.LIST.COL_SCORE"></span>
+          @if (feed.type === 'geo') {
+          <span class="risk-indicator risk-low">{{feed.geo_score}}</span>
+          } @else {
+          <span class="risk-indicator" [class.risk-high]="feed.risk_score > 7"
+            [class.risk-medium]="feed.risk_score > 3 && feed.risk_score <= 7"
+            [class.risk-low]="feed.risk_score <= 3">
+            {{feed.risk_score}}
+          </span>
+          }
+        </div>
+      </div>
+
+      <div class="mobile-card-footer">
+        <span class="meta-label" translate="FEEDS.LIST.COL_UPDATED_ON"></span>
+        <span class="meta-value">{{ (feed.updated_on | date: 'medium') || ('FEEDS.LIST.NEVER_UPDATED' | translate) }}</span>
+      </div>
+    </div>
+    } @empty {
+    <div class="no-data-content mobile-no-data">
+      <mat-icon>search_off</mat-icon>
+      <span translate="FEEDS.LIST.NO_MATCHING_DATA"></span>
+    </div>
+    }
+  </div>
+  } @else {
   <div class="table-responsive">
     <table mat-table [dataSource]="feedDS" class="admin-table">
       <ng-container matColumnDef="name">
@@ -98,7 +176,18 @@
 
       <ng-container matColumnDef="provider">
         <th mat-header-cell *matHeaderCellDef translate="FEEDS.LIST.COL_PROVIDER"></th>
-        <td mat-cell *matCellDef="let feed"> {{feed.provider}} </td>
+        <td mat-cell *matCellDef="let feed">
+          <div class="provider-cell">
+            <span>{{feed.provider}}</span>
+            @if (needsCredentialsWarning(feed)) {
+            <button mat-icon-button type="button" (click)="openForm(feed)" class="cred-warn-btn"
+              [matTooltip]="'FEEDS.LIST.CREDENTIALS_MISSING_TOOLTIP' | translate"
+              [attr.aria-label]="'FEEDS.LIST.CREDENTIALS_MISSING_TOOLTIP' | translate">
+              <mat-icon>warning_amber</mat-icon>
+            </button>
+            }
+          </div>
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="type">
@@ -138,11 +227,11 @@
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef translate="FEEDS.LIST.COL_ACTIONS"></th>
         <td mat-cell *matCellDef="let feed">
-          @if (feed.type !== 'geo') {
           <button mat-icon-button color="primary" (click)="openForm(feed)" class="action-btn"
             [attr.aria-label]="'FEEDS.LIST.BTN_EDIT' | translate">
             <mat-icon>edit</mat-icon>
           </button>
+          @if (feed.type !== 'geo') {
           <button mat-icon-button color="warn" (click)="onRemove(feed._id)" class="action-btn"
             [attr.aria-label]="'FEEDS.LIST.BTN_DELETE' | translate">
             <mat-icon>delete</mat-icon>
@@ -163,6 +252,7 @@
       </tr>
     </table>
   </div>
-  <mat-paginator [pageSizeOptions]="[5, 10, 25, 100]" [pageSize]="feedPA.per_page" [length]="feedPA.total_elements"
-    (page)="nextPage($event)"></mat-paginator>
+  }
+  <mat-paginator [pageSizeOptions]="[5, 10, 25, 100]" [pageSize]="feedPA.per_page" [pageIndex]="feedPA.page - 1"
+    [length]="feedPA.total_elements" [hidePageSize]="isMobile()" (page)="nextPage($event)"></mat-paginator>
 </mat-card>

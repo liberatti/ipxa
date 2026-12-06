@@ -27,9 +27,9 @@
   },
   "METRICS": {
     "LATENCY": {
-      "LABEL": "Ultra-low Latency",
-      "VALUE": "< 5ms",
-      "CAPTION": "Sub-5ms local reputation lookups"
+      "LABEL": "Response Capacity",
+      "VALUE": "1865 req/s",
+      "CAPTION": "100 concurrent users in ~48ms with 0% errors"
     },
     "FEEDS": {
       "LABEL": "Threat Feeds",
@@ -50,21 +50,21 @@
   "SCREENSHOTS": {
     "BADGE": "UI & Observability",
     "TITLE": "Intuitive Management & Query Interfaces",
-    "SUBTITLE": "High-contrast administrative dashboard, multi-workspace isolation, and threat feed orchestration.",
+    "SUBTITLE": "Administrative dashboard, real-time cache stats, and threat feed orchestration.",
     "LIVE_TAG": "Live Web UI",
     "OPEN_ORIGINAL": "Open full image",
     "IP_INFO": {
-      "TITLE": "Multi-Workspace & IP Intelligence",
-      "SUBTITLE": "Comprehensive GeoIP and threat breakdown per workspace",
+      "TITLE": "IP Intelligence Inspector",
+      "SUBTITLE": "Comprehensive GeoIP, ASN, and threat breakdown",
       "DESCRIPTION": "Exhaustive data inspection covering continent, country, coordinates, organization, risk level, and matched RBL reasons.",
       "URL": "http://localhost:5001/intelligence/lookup",
       "TAG_1": "Sub-5ms GeoIP & ASN",
-      "TAG_2": "Multi-Tenant Isolation",
+      "TAG_2": "Trusted Bypass Lists",
       "TAG_3": "Weighted Risk Score"
     },
     "ADMIN_DASHBOARD": {
       "TITLE": "Admin Management Dashboard",
-      "SUBTITLE": "Dynamic threat feed management and workspace configuration",
+      "SUBTITLE": "Dynamic threat feed management and allowlist orchestration",
       "DESCRIPTION": "High-contrast dark-mode administrative dashboard to manage RBL threat lists, API keys, CIDR lists, and system monitoring parameters.",
       "URL": "http://localhost:5001/admin/feeds",
       "TAG_1": "15+ Live RBL Monitors",
@@ -91,10 +91,10 @@
       "BADGE": "Sub-5ms Response",
       "DESCRIPTION": "Specialized endpoints: full metadata (/api/ip/info), security checks (/api/ip/check), and headless proxy scoring (/api/ip/quick) with x-risk-score headers."
     },
-    "WORKSPACE": {
-      "TITLE": "Multi-Workspace Isolation",
-      "BADGE": "Multi-Tenant",
-      "DESCRIPTION": "Isolate configuration, custom threat feeds, and API keys across different environments, organizations, or security perimeters."
+    "SECURITY": {
+      "TITLE": "JWT & API Key Security",
+      "BADGE": "Auth & RBAC",
+      "DESCRIPTION": "Protect API endpoints and the Admin Dashboard with JWT authentication, refresh tokens, and x-api-key service access."
     },
     "HOOKS": {
       "TITLE": "Edge Server Integrations",
@@ -104,7 +104,7 @@
     "DASHBOARD": {
       "TITLE": "Admin Management Dashboard",
       "BADGE": "Web UI",
-      "DESCRIPTION": "Dark-mode Administrative Dashboard on port 5001 for real-time feed curation, workspace configuration, and metrics."
+      "DESCRIPTION": "Administrative Dashboard on port 5001 for real-time feed curation, provider credentials (IPInfo, MaxMind, I-Blocklist), and cache metrics."
     }
   },
   "HOOKS": {
@@ -142,7 +142,7 @@
     "TAB_CHECK": "2. Security Check (/api/ip/check)",
     "CHECK_DESC": "Simplified response focused strictly on threat reputation, risk score, and feed trigger list.",
     "TAB_QUICK": "3. Quick Decision (/api/ip/quick)",
-    "QUICK_DESC": "Optimized for firewalls and proxies. Returns risk score in JSON body and <code>x-risk-score</code>, <code>x-country-code</code> headers.",
+    "QUICK_DESC": "Optimized for firewalls and proxies. Returns risk score in JSON body and <code>x-risk-score</code>, <code>x-cache</code>, <code>x-trusted</code> headers.",
     "BTN_COPY": "Copy Example",
     "COPIED": "Copied"
   },

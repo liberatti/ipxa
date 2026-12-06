@@ -15,9 +15,11 @@ FROM --platform=$TARGETPLATFORM alpine:3.23.3 AS main
 
 RUN apk add --no-cache \
     python3 \
+    python3-dev \
     py3-pip \
     git \
-    gcc
+    gcc \
+    musl-dev
   
 ENV PYTHONUSERBASE=/opt/ipxa/site-packages
 ENV PATH=/opt/ipxa/venv/bin:$PATH
@@ -40,12 +42,12 @@ COPY *.py .
 COPY api api
 COPY config config
 
-RUN adduser -D -s /sbin/nologin nxguard
+RUN adduser -D -s /sbin/nologin ipxa
 
 RUN mkdir -p /data \
-  && chown nxguard:nxguard /data
+  && chown ipxa:ipxa /data
 
-USER nxguard
+USER ipxa
 
 EXPOSE 5000
 

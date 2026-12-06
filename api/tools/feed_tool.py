@@ -45,6 +45,9 @@ def update_maxmind(MAXMIND_ACCOUNT_ID, MAXMIND_LICENSE_KEY):
             logger.info(f"Loaded {edition_id} geoip from MaxMind")
         else:
             logger.error(f"Failed to download {edition_id} {response}")
+            raise RuntimeError(
+                f"Failed to download {edition_id} (HTTP {response.status_code})"
+            )
 
 
 def update_ipverse(feed: Dict):
@@ -217,6 +220,7 @@ def update_ipinfo(IPINFO_TOKEN: str, feed: Dict):
                 logger.info(f"Loaded {i} geoip records from ipinfo")
     else:
         logger.warning(f"ipinfo download failed. {response.status_code}")
+        raise RuntimeError(f"IPInfo download failed (HTTP {response.status_code})")
 
 
 def update_feed(feed):
@@ -247,23 +251,29 @@ def update_feed(feed):
     elif feed.get("source"):
         source_url = feed["source"]
         if "iblocklist" in feed.get("provider", ""):
-            if config.IBLOCKLIST_USERNAME and config.IBLOCKLIST_PASSWORD:
-                source_url = f"{source_url}&username={config.IBLOCKLIST_USERNAME}&pin={config.IBLOCKLIST_PASSWORD}"
+            creds = feed.get("credentials") or {}
+            username = creds.get("username") or config.IBLOCKLIST_USERNAME
+            password = creds.get("password") or config.IBLOCKLIST_PASSWORD
+            if username and password:
+                source_url = f"{source_url}&username={username}&pin={password}"
             else:
                 logger.warning(f"Feed {feed_name} skipped, no credentials")
-                return
+                raise ValueError(f"Feed {feed_name} requires I-Blocklist credentials")
         try:
             resp = requests.get(source_url, timeout=10)
-            if resp and resp.status_code == 200:
-                if "cdir_text" in feed_format:
-                    lines = resp.text.splitlines()
-                elif "cdir_gz" in feed_format:
-                    with gzip.GzipFile(fileobj=io.BytesIO(resp.content)) as gz:
-                        for gzl in gz:
-                            lines.append(gzl.decode("utf-8").strip())
+            if resp.status_code != 200:
+                raise RuntimeError(
+                    f"Failed to fetch feed {feed_name} (HTTP {resp.status_code})"
+                )
+            if "cdir_text" in feed_format:
+                lines = resp.text.splitlines()
+            elif "cdir_gz" in feed_format:
+                with gzip.GzipFile(fileobj=io.BytesIO(resp.content)) as gz:
+                    for gzl in gz:
+                        lines.append(gzl.decode("utf-8").strip())
         except Exception as e:
             logger.error(f"Failed to fetch feed {feed_name} from {source_url}: {e}")
-            return
+            raise RuntimeError(f"Failed to fetch feed {feed_name}: {e}") from e
     else:
         logger.warning(f"Feed {feed_name} skipped, no source or embedded data")
         return

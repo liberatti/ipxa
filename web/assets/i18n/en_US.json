@@ -5,11 +5,19 @@
     "FEEDS": "Feeds",
     "IP_LOOKUP": "IP Lookup",
     "LOGOUT": "Logout",
-    "THEME_LIGHT": "Switch to Light Theme",
-    "THEME_DARK": "Switch to Dark Theme",
-    "TOGGLE_THEME": "Toggle Theme",
     "FOOTER_COPYRIGHT": "© 2026 ipxa · Advanced IP Intelligence Dashboard",
-    "FOOTER_TAG": "Open Source"
+    "FOOTER_TAG": "About"
+  },
+  "ABOUT": {
+    "TITLE": "About ipxa",
+    "SUBTITLE": "Threat Intelligence, GeoIP & RBL Orchestration Platform",
+    "DESCRIPTION": "IPXA is a private-by-design platform for threat intelligence aggregation, providing instant IP reputation queries, GeoIP lookups, and integration with Real-time Blackhole Lists (RBLs) and threat feeds directly on your own infrastructure.",
+    "LICENSE_LABEL": "License",
+    "LICENSE_VALUE": "Apache-2.0",
+    "REPOSITORY_LABEL": "Repository",
+    "REPOSITORY_CTA": "View on GitHub",
+    "CLOSE": "Close",
+    "ARIA_CLOSE": "Close about dialog"
   },
   "AUTH": {
     "LOGIN": {
@@ -61,7 +69,8 @@
       "COL_ACTIONS": "Actions",
       "NEVER_UPDATED": "Never",
       "BTN_EDIT": "Edit",
-      "BTN_DELETE": "Delete"
+      "BTN_DELETE": "Delete",
+      "CREDENTIALS_MISSING_TOOLTIP": "Provider credentials not configured. Click to edit."
     },
     "FORM": {
       "TITLE_NEW": "New Feed",
@@ -93,6 +102,18 @@
       "DATA_RAW_PLACEHOLDER": "192.168.0.0/16",
       "DATA_RAW_REQUIRED": "IP List is required for embedded format",
       "DESCRIPTION_LABEL": "Description",
+      "CREDENTIALS_TITLE": "Provider Credentials",
+      "IPINFO_TOKEN_LABEL": "IPInfo Token",
+      "IPINFO_TOKEN_PLACEHOLDER": "Enter IPInfo API token",
+      "IBLOCKLIST_USERNAME_LABEL": "I-Blocklist Username",
+      "IBLOCKLIST_USERNAME_PLACEHOLDER": "Enter username",
+      "IBLOCKLIST_PASSWORD_LABEL": "I-Blocklist PIN / Password",
+      "IBLOCKLIST_PASSWORD_PLACEHOLDER": "Enter PIN or password",
+      "MAXMIND_ACCOUNT_LABEL": "MaxMind Account ID",
+      "MAXMIND_ACCOUNT_PLACEHOLDER": "Enter Account ID",
+      "MAXMIND_LICENSE_LABEL": "MaxMind License Key",
+      "MAXMIND_LICENSE_PLACEHOLDER": "Enter License Key",
+      "TOGGLE_SECRET": "Show or hide credential",
       "BTN_CANCEL": "Cancel",
       "BTN_SAVE": "Save"
     }

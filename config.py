@@ -1,5 +1,6 @@
 import os
 import secrets
+import threading
 import pytz
 from cachetools import TTLCache
 import json
@@ -29,7 +30,21 @@ MAXMIND_LICENSE_KEY = os.environ.get("MAXMIND_LICENSE_KEY", None)
 
 IPINFO_TOKEN = os.environ.get("IPINFO_TOKEN", None)
 
-cache = TTLCache(maxsize=1000, ttl=int(os.environ.get("CACHE_TTL", 30)))
+CACHE_SIZE = int(os.environ.get("CACHE_SIZE", 10000))
+cache = TTLCache(maxsize=CACHE_SIZE, ttl=int(os.environ.get("CACHE_TTL", 30)))
+cache_lock = threading.RLock()
+
+
+def cache_get(key: str):
+    """Thread-safe read from the global TTLCache."""
+    with cache_lock:
+        return cache.get(key)
+
+
+def cache_set(key: str, value) -> None:
+    """Thread-safe write to the global TTLCache."""
+    with cache_lock:
+        cache[key] = value
 
 WORKERS = int(os.environ.get("WORKERS", 4))
 THREADS = int(os.environ.get("THREADS", 4))
@@ -45,7 +60,9 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin")
 API_KEY = os.environ.get("API_KEY", "dev_api_key")
 CORS = {
     r"/.*": {
-        "origins": "*",
+        "origins": os.environ.get("CORS_ORIGINS", r"^https?://.*").split(",")
+        if os.environ.get("CORS_ORIGINS")
+        else r"^https?://.*",
         "methods": ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
         "allow_headers": "*",
         "expose_headers": [
@@ -55,7 +72,7 @@ CORS = {
             "X-Page",
             "X-Size",
         ],
-        "supports_credentials": False,
+        "supports_credentials": True,
         "max_age": 3600,
     }
 }
@@ -68,4 +85,3 @@ def get(key, default=None):
 def init(values: dict = None):
     if values:
         globals().update(values)
-

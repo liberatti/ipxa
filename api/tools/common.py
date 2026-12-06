@@ -1,15 +1,15 @@
 from functools import wraps
 
+from flask import Response
 import pycountry
 import pycountry_convert as pc
-from api.middleware.controllers.base_controller import response_data
 
-from config import cache
+from config import cache_get, cache_set
 
 
 def cached(prefix):
     """
-    Decorator that implements a simple TTL cache for functions that take an IP as their first argument.
+    Decorator that caches pre-serialized JSON responses in a thread-safe TTLCache.
 
     Args:
         prefix (str): The prefix to use for the cache key.
@@ -19,16 +19,19 @@ def cached(prefix):
         @wraps(f)
         def wrapper(ip, *args, **kwargs):
             cache_key = f"{prefix}:{ip}"
-            hit = cache.get(cache_key)
-            if hit:
-                headers = {
-                    "x-risk-score": hit["security"]["risk_score"],
-                    "x-cache": "hit",
-                    "x-country-code": hit["location"]["country_code"],
-                    "x-trusted": hit["security"]["trusted"],
-                }
-                return response_data(hit, headers=headers)
+            hit = cache_get(cache_key)
+            if hit is not None:
+                body_bytes, status_code, headers = hit
+                return (
+                    Response(body_bytes, status=status_code, mimetype="application/json"),
+                    status_code,
+                    {**headers, "x-cache": "hit"},
+                )
             result = f(ip, *args, **kwargs)
+            if isinstance(result, tuple) and len(result) == 3:
+                resp, status_code, headers = result
+                if status_code == 200 and hasattr(resp, "get_data"):
+                    cache_set(cache_key, (resp.get_data(), status_code, dict(headers)))
             return result
 
         return wrapper

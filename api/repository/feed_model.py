@@ -31,12 +31,17 @@ class FeedDao(SQLite3DAO):
                 updated_on TEXT,
                 risk_score INTEGER,
                 geo_score INTEGER,
-                data_json TEXT
+                data_json TEXT,
+                credentials_json TEXT
             );
         """
         )
         try:
             self.ddl(f"ALTER TABLE {self.table_name} ADD COLUMN geo_score INTEGER;")
+        except Exception:
+            pass
+        try:
+            self.ddl(f"ALTER TABLE {self.table_name} ADD COLUMN credentials_json TEXT;")
         except Exception:
             pass
         self.ddl(
@@ -67,6 +72,12 @@ class FeedDao(SQLite3DAO):
                 vo["data_json"] = json.dumps(data, ensure_ascii=False)
             else:
                 vo["data_json"] = None
+        if "credentials" in vo:
+            credentials = vo.pop("credentials")
+            if credentials is not None:
+                vo["credentials_json"] = json.dumps(credentials, ensure_ascii=False)
+            else:
+                vo["credentials_json"] = None
 
         valid_columns = {
             "name",
@@ -81,6 +92,7 @@ class FeedDao(SQLite3DAO):
             "risk_score",
             "geo_score",
             "data_json",
+            "credentials_json",
         }
         filtered = {k: v for k, v in vo.items() if k in valid_columns}
         return super().from_dict(filtered)
@@ -113,31 +125,66 @@ class FeedDao(SQLite3DAO):
                 row.update({"data": json.loads(row.pop("data_json"))})
             except Exception:
                 row["data"] = []
+        if "credentials_json" in row:
+            raw_creds = row.pop("credentials_json")
+            if raw_creds is not None:
+                try:
+                    row["credentials"] = json.loads(raw_creds)
+                except Exception:
+                    row["credentials"] = {}
+            else:
+                row["credentials"] = {}
+
+        provider = (row.get("provider") or "").lower()
+        creds = row.get("credentials") or {}
+        if provider == "ipinfo":
+            row["credentials_configured"] = bool(creds.get("token") or config.IPINFO_TOKEN)
+        elif provider == "maxmind":
+            row["credentials_configured"] = bool(
+                (creds.get("account_id") and creds.get("license_key"))
+                or (config.MAXMIND_ACCOUNT_ID and config.MAXMIND_LICENSE_KEY)
+            )
+        elif "iblocklist" in provider:
+            row["credentials_configured"] = bool(
+                (creds.get("username") and creds.get("password"))
+                or (config.IBLOCKLIST_USERNAME and config.IBLOCKLIST_PASSWORD)
+            )
+        else:
+            row["credentials_configured"] = True
 
         return row
 
-    def get_all_by_type(self, types=None, pagination=None) -> list[dict]:
+    def get_all_by_type(self, types=None, pagination=None, name=None) -> list[dict]:
         """
-        Get all feeds by type with pagination.
+        Get all feeds by type with pagination and optional name filter.
 
         Args:
             types (list[str]): The types of feeds to retrieve.
             pagination (dict): The pagination parameters.
+            name (str | None): Optional case-insensitive substring filter on feed name.
 
         Returns:
             list[dict]: The list of feeds.
         """
         if types is None:
             types = ["reputation", "bypass", "geo"]
+        where_clauses = [f"type IN ({', '.join(['?'] * len(types))})"]
+        params = list(types)
+
+        if name and name.strip():
+            where_clauses.append("LOWER(name) LIKE ?")
+            params.append(f"%{name.strip().lower()}%")
+
+        where_sql = " AND ".join(where_clauses)
         sql = (
             f"SELECT "
-            f" _id, name, provider, slug, type, source, description, format, update_interval, updated_on, risk_score, geo_score, data_json"
-            f" FROM {self.table_name} WHERE type IN ({', '.join(['?'] * len(types))})"
+            f" _id, name, provider, slug, type, source, description, format, update_interval, updated_on, risk_score, geo_score, data_json, credentials_json"
+            f" FROM {self.table_name} WHERE {where_sql}"
             f" ORDER BY _id DESC"
         )
-        count_sql = f"SELECT COUNT(*) AS total FROM {self.table_name} WHERE type IN ({', '.join(['?'] * len(types))})"
+        count_sql = f"SELECT COUNT(*) AS total FROM {self.table_name} WHERE {where_sql}"
         rows = []
-        total = self._query(count_sql, params=types, fetch=True)[0]["total"]
+        total = self._query(count_sql, params=params, fetch=True)[0]["total"]
 
         if pagination:
             page = pagination.get("page", 1)
@@ -148,7 +195,7 @@ class FeedDao(SQLite3DAO):
         else:
             pagination = {"total_elements": total, "page": 1, "per_page": total}
 
-        rs = self._query(sql, params=types, fetch=True)
+        rs = self._query(sql, params=params, fetch=True)
         if rs:
             rows = [self.to_dict(dict(row)) for row in rs]
         return {

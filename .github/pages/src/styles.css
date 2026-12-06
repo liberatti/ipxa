@@ -1,4 +1,4 @@
-/* Global styles - Light Minimalist Theme */
+/* Global styles - VMware Clarity Enterprise Theme */
 html, body {
   height: 100%;
   margin: 0;
@@ -14,23 +14,25 @@ code, pre {
   font-family: 'JetBrains Mono', monospace;
 }
 
-/* Light theme utilities */
+/* Clarity theme tokens */
 .light-theme {
-  --primary-color: #2563eb;
-  --primary-dark: #1e40af;
+  --primary-color: #0072a3;
+  --primary-dark: #005d85;
+  --accent-bright: #0091da;
+  --accent-cyan: #0891b2;
   --bg-page: #f8fafc;
   --bg-card: #ffffff;
   --border-color: #e2e8f0;
-  --border-hover: #cbd5e1;
+  --border-hover: #0072a3;
   --text-main: #0f172a;
   --text-muted: #64748b;
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+  --shadow-sm: 0 1px 3px rgba(0, 28, 43, 0.05), 0 1px 2px rgba(0, 28, 43, 0.03);
+  --shadow-md: 0 4px 12px rgba(0, 28, 43, 0.08);
+  --shadow-lg: 0 12px 28px rgba(0, 28, 43, 0.12);
 }
 
 .gradient-title {
-  background: linear-gradient(135deg, #0f172a 0%, #1e40af 60%, #2563eb 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #38bdf8 55%, #0091da 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -38,12 +40,12 @@ code, pre {
 .minimal-card {
   background: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
-  border-radius: 12px !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02) !important;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 3px rgba(0, 28, 43, 0.05), 0 1px 2px rgba(0, 28, 43, 0.03) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
 .minimal-card:hover {
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06) !important;
+  border-color: #0072a3 !important;
+  box-shadow: 0 8px 24px rgba(0, 114, 163, 0.1) !important;
 }

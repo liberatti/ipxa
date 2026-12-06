@@ -1,17 +1,86 @@
 import os
+import sqlite3
+import threading
 
 from api.middleware.controllers.base_controller import response_data, has_any_authority
+from api.middleware.logging_manager import logger
 from flask import Blueprint, Response
 from geoip2 import database
 
 import config
-from api.repository.geoip_model import GeoIpDao
-from api.repository.rbl_model import RBLDao
 from api.tools.common import enrich_country, cached
+from api.tools.ip_index import geoip_index, rbl_index
 from api.tools.network_tool import NetworkTool
-from config import cache
 
 routes = Blueprint("ip", __name__)
+
+_thread_local = threading.local()
+_mmdb_lock = threading.Lock()
+_mmdb_readers: dict[str, tuple[float, database.Reader]] = {}
+
+
+def _get_thread_conn() -> sqlite3.Connection:
+    """Return a reusable per-thread read connection to app.sqlite."""
+    conn = getattr(_thread_local, "conn", None)
+    if conn is None:
+        conn = sqlite3.connect(
+            f"{config.DB_PATH}/app.sqlite", timeout=300, check_same_thread=False
+        )
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.row_factory = sqlite3.Row
+        _thread_local.conn = conn
+    return conn
+
+
+def _reset_thread_conn() -> None:
+    """Close and clear the cached per-thread SQLite connection."""
+    conn = getattr(_thread_local, "conn", None)
+    if conn is not None:
+        try:
+            conn.close()
+        except Exception:
+            pass
+        _thread_local.conn = None
+
+
+def _get_mmdb_reader(db_name: str):
+    """Return a cached MaxMind reader, reloading if the .mmdb file changed."""
+    db_file = f"{config.DB_PATH}/GeoLite2-{db_name}.mmdb"
+    if not os.path.exists(db_file):
+        return None
+    mtime = os.path.getmtime(db_file)
+    with _mmdb_lock:
+        cached_entry = _mmdb_readers.get(db_name)
+        if cached_entry and cached_entry[0] == mtime:
+            return cached_entry[1]
+        if cached_entry:
+            try:
+                cached_entry[1].close()
+            except Exception:
+                pass
+        reader = database.Reader(db_file)
+        _mmdb_readers[db_name] = (mtime, reader)
+        return reader
+
+
+def warm_indexes() -> None:
+    """Preload MaxMind readers and PyTricia indexes using a temporary connection."""
+    for db_name in ["ASN", "City"]:
+        _get_mmdb_reader(db_name)
+    conn = None
+    try:
+        conn = sqlite3.connect(
+            f"{config.DB_PATH}/app.sqlite", timeout=300, check_same_thread=False
+        )
+        conn.row_factory = sqlite3.Row
+        rbl_index.lookup(conn, "0.0.0.0")
+        geoip_index.lookup(conn, "0.0.0.0")
+    except Exception as exc:
+        logger.warning(f"Failed to warm IP indexes: {exc}")
+    finally:
+        if conn is not None:
+            conn.close()
 
 
 def _fill_org(info: dict) -> dict:
@@ -24,8 +93,8 @@ def _fill_org(info: dict) -> dict:
     Returns:
         dict: The IP information dictionary with organization information filled.
     """
-    org = {}
-    geoip = info["location"]
+    org = info.get("organization") or {}
+    geoip = info.get("location") or {}
     if geoip:
         org.update(
             {
@@ -54,43 +123,43 @@ def _fill_geo(info: dict) -> dict:
     ip = info["ip"]["address"]
 
     for db_name in ["ASN", "City"]:
-        db_file = f"{config.DB_PATH}/GeoLite2-{db_name}.mmdb"
-        if os.path.exists(db_file):
-            with database.Reader(db_file) as reader:
-                try:
-                    if db_name == "ASN":
-                        r_asn = reader.asn(ip)
-                        info["organization"].update(
-                            {
-                                "asn_number": r_asn.autonomous_system_number,
-                                "asn_name": r_asn.autonomous_system_organization,
-                                "asn_description": r_asn.autonomous_system_organization,
-                            }
-                        )
-                    elif db_name == "City":
-                        r_city = reader.city(ip)
-                        geoip.update(
-                            {
-                                "country_code": r_city.country.iso_code,
-                                "country": r_city.country.name,
-                                "region": (
-                                    r_city.subdivisions.most_specific.name
-                                    if r_city.subdivisions
-                                    else None
-                                ),
-                                "city": r_city.city.name,
-                                "latitude": r_city.location.latitude,
-                                "longitude": r_city.location.longitude,
-                            }
-                        )
-                except Exception:
-                    pass
+        reader = _get_mmdb_reader(db_name)
+        if reader is not None:
+            try:
+                if db_name == "ASN":
+                    r_asn = reader.asn(ip)
+                    info.setdefault("organization", {}).update(
+                        {
+                            "asn_number": r_asn.autonomous_system_number,
+                            "asn_name": r_asn.autonomous_system_organization,
+                            "asn_description": r_asn.autonomous_system_organization,
+                        }
+                    )
+                elif db_name == "City":
+                    r_city = reader.city(ip)
+                    geoip.update(
+                        {
+                            "country_code": r_city.country.iso_code,
+                            "country": r_city.country.name,
+                            "region": (
+                                r_city.subdivisions.most_specific.name
+                                if r_city.subdivisions
+                                else None
+                            ),
+                            "city": r_city.city.name,
+                            "latitude": r_city.location.latitude,
+                            "longitude": r_city.location.longitude,
+                        }
+                    )
+            except Exception:
+                pass
     try:
         if geoip.get("country_code", None) is None:
-            with GeoIpDao() as dao:
-                row = dao.find_by_ip(ip)
-                if row:
-                    geoip.update(row)
+            row = geoip_index.lookup(_get_thread_conn(), ip)
+            if row:
+                geoip.update(row)
+    except sqlite3.Error:
+        _reset_thread_conn()
     except Exception:
         pass
 
@@ -108,7 +177,7 @@ def _fill_geo(info: dict) -> dict:
             geoip.pop(field, None)
 
         enrich_country(geoip)
-        info.update({"location": geoip})
+    info.update({"location": geoip})
 
 
 def _build_ip_info(ip: str) -> dict:
@@ -130,18 +199,19 @@ def _build_ip_info(ip: str) -> dict:
     }
 
     try:
-        with RBLDao() as dao:
-            rep_data = dao.get_by_ip(ip)
-            if rep_data:
-                for r in rep_data:
-                    feed = r.get("feed", "")
-                    feed_type = r.get("feed_type", None)
-                    if "bypass" in feed_type:
-                        rep["trusted"] = True
-                        rep["reasons"].append(f"trust:{feed}")
-                    else:
-                        rep["reasons"].append(f"rbl:{feed}")
-                        rep["risk_score"] += r.get("risk_score", 0)
+        rep_data = rbl_index.lookup(_get_thread_conn(), ip)
+        if rep_data:
+            for r in rep_data:
+                feed = r.get("feed", "")
+                feed_type = r.get("feed_type", None)
+                if "bypass" in feed_type:
+                    rep["trusted"] = True
+                    rep["reasons"].append(f"trust:{feed}")
+                else:
+                    rep["reasons"].append(f"rbl:{feed}")
+                    rep["risk_score"] += r.get("risk_score", 0)
+    except sqlite3.Error:
+        _reset_thread_conn()
     except Exception:
         pass
 
@@ -171,11 +241,10 @@ def ip_info(ip: str) -> Response:
     info = _build_ip_info(ip)
     _fill_geo(info)
     _fill_org(info)
-    cache[f"i:{ip}"] = info
     headers = {
         "x-risk-score": info["security"]["risk_score"],
         "x-cache": "miss",
-        "x-country-code": info["location"]["country_code"],
+        "x-country-code": info.get("location", {}).get("country_code", ""),
         "x-trusted": info["security"]["trusted"],
     }
     return response_data(info, headers=headers)
@@ -200,7 +269,6 @@ def ip_check(ip: str) -> Response:
     reasons = security.get("reasons", [])
 
     result = {"ip": ip, "risk_score": risk_score, "reasons": reasons}
-    cache[f"c:{ip}"] = result
     headers = {
         "x-risk-score": security.get("risk_score", 0),
         "x-cache": "miss",
@@ -225,7 +293,6 @@ def ip_quick(ip: str) -> Response:
     info = _build_ip_info(ip)
     security = info.get("security", {})
     result = {"risk_score": security.get("risk_score", 0)}
-    cache[f"q:{ip}"] = result
     headers = {
         "x-risk-score": security.get("risk_score", 0),
         "x-cache": "miss",

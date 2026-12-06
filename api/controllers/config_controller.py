@@ -1,6 +1,6 @@
 import json
 from flask import Blueprint, Response
-from api.middleware.controllers.base_controller import response_data
+from api.middleware.controllers.base_controller import has_any_authority, response_data
 import config
 from api.repository.feed_model import FeedDao
 from api.repository.geoip_model import GeoIpDao
@@ -21,6 +21,7 @@ def get_config() -> Response:
 
 
 @routes.route("/geo", methods=["GET"])
+@has_any_authority(authorities=["superuser"], _internal=True)
 def get_geo_countries() -> Response:
     """
     Returns the geo countries.
@@ -35,6 +36,7 @@ def get_geo_countries() -> Response:
 
 
 @routes.route("/stats", methods=["GET"])
+@has_any_authority(authorities=["superuser"], _internal=True)
 def get_stats() -> Response:
     """
     Returns active entry counts and sizes for cache, feeds, RBL, and GeoIP.
@@ -55,9 +57,12 @@ def get_stats() -> Response:
     with GeoIpDao() as geoip_dao:
         geoip_entries = geoip_dao.count_all(params=())
 
+    with config.cache_lock:
+        cache_size = config.cache.currsize
+
     return response_data(
         {
-            "cache_size": config.cache.currsize,
+            "cache_size": cache_size,
             "feeds_reputation": feeds_reputation,
             "feeds_bypass": feeds_bypass,
             "rbl_size": rbl_size,

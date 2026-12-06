@@ -5,11 +5,19 @@
     "FEEDS": "Feeds",
     "IP_LOOKUP": "Consultar IP",
     "LOGOUT": "Sair",
-    "THEME_LIGHT": "Alternar para Tema Claro",
-    "THEME_DARK": "Alternar para Tema Escuro",
-    "TOGGLE_THEME": "Alternar Tema",
     "FOOTER_COPYRIGHT": "© 2026 ipxa · Painel Avançado de Inteligência de IP",
-    "FOOTER_TAG": "Código Aberto"
+    "FOOTER_TAG": "Sobre"
+  },
+  "ABOUT": {
+    "TITLE": "Sobre o ipxa",
+    "SUBTITLE": "Plataforma de Inteligência de Ameaças, GeoIP e Orquestração de RBL",
+    "DESCRIPTION": "IPXA é uma plataforma privada por design para agregação de inteligência de ameaças, oferecendo consultas instantâneas de reputação de IP, GeoIP e integração com listas RBL e feeds de ameaças diretamente na sua infraestrutura.",
+    "LICENSE_LABEL": "Licença",
+    "LICENSE_VALUE": "Apache-2.0",
+    "REPOSITORY_LABEL": "Repositório",
+    "REPOSITORY_CTA": "Ver no GitHub",
+    "CLOSE": "Fechar",
+    "ARIA_CLOSE": "Fechar diálogo sobre"
   },
   "AUTH": {
     "LOGIN": {
@@ -61,7 +69,8 @@
       "COL_ACTIONS": "Ações",
       "NEVER_UPDATED": "Nunca",
       "BTN_EDIT": "Editar",
-      "BTN_DELETE": "Excluir"
+      "BTN_DELETE": "Excluir",
+      "CREDENTIALS_MISSING_TOOLTIP": "Credenciais do provedor não configuradas. Clique para editar."
     },
     "FORM": {
       "TITLE_NEW": "Novo Feed",
@@ -93,6 +102,18 @@
       "DATA_RAW_PLACEHOLDER": "192.168.0.0/16",
       "DATA_RAW_REQUIRED": "A lista de IPs é obrigatória para o formato embutido",
       "DESCRIPTION_LABEL": "Descrição",
+      "CREDENTIALS_TITLE": "Credenciais do Provedor",
+      "IPINFO_TOKEN_LABEL": "Token IPInfo",
+      "IPINFO_TOKEN_PLACEHOLDER": "Digite o token da API IPInfo",
+      "IBLOCKLIST_USERNAME_LABEL": "Usuário I-Blocklist",
+      "IBLOCKLIST_USERNAME_PLACEHOLDER": "Digite o usuário",
+      "IBLOCKLIST_PASSWORD_LABEL": "PIN / Senha I-Blocklist",
+      "IBLOCKLIST_PASSWORD_PLACEHOLDER": "Digite o PIN ou senha",
+      "MAXMIND_ACCOUNT_LABEL": "Account ID MaxMind",
+      "MAXMIND_ACCOUNT_PLACEHOLDER": "Digite o Account ID",
+      "MAXMIND_LICENSE_LABEL": "License Key MaxMind",
+      "MAXMIND_LICENSE_PLACEHOLDER": "Digite a License Key",
+      "TOGGLE_SECRET": "Mostrar ou ocultar credencial",
       "BTN_CANCEL": "Cancelar",
       "BTN_SAVE": "Salvar"
     }
