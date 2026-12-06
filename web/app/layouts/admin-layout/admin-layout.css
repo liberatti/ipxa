@@ -99,13 +99,21 @@
 }
 .page-container {
   flex: 1 1 auto;
-  padding: 12px 20px;
-  max-width: 1200px;
+  padding: 14px 24px;
+  max-width: 1600px;
   margin: 0 auto;
   width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   min-width: 0; /* Important for flex children to shrink */
+}
+
+@media (min-width: 1600px) {
+  .page-container {
+    max-width: 1840px;
+    padding: 18px 36px;
+  }
 }
 
 /* Responsiveness adjustments */
