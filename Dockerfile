@@ -40,12 +40,12 @@ COPY *.py .
 COPY api api
 COPY config config
 
-RUN adduser -D -s /sbin/nologin nxguard
+RUN adduser -D -s /sbin/nologin ipxa
 
 RUN mkdir -p /data \
-  && chown nxguard:nxguard /data
+  && chown ipxa:ipxa /data
 
-USER nxguard
+USER ipxa
 
 EXPOSE 5000
 

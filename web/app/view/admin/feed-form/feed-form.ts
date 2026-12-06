@@ -38,10 +38,23 @@ import { NotificationService } from 'app/services/notification.service';
 })
 export class FeedFormComponent implements OnInit {
   form: FormGroup;
-  formats = ['embedded', 'cdir_text', 'cdir_gz'];
-  types = ['reputation', 'bypass'];
+  formats = ['embedded', 'cdir_text', 'cdir_gz', 'custom'];
+  types = ['reputation', 'bypass', 'geo'];
   intervals = ['hourly', 'daily'];
   isLoading = signal(false);
+  showSecret = signal(false);
+
+  get credentialProvider(): 'ipinfo' | 'maxmind' | 'iblocklist' | null {
+    const provider = (this.form?.get('provider')?.value || '').toLowerCase().trim();
+    if (provider === 'ipinfo') return 'ipinfo';
+    if (provider === 'maxmind') return 'maxmind';
+    if (provider.includes('iblocklist')) return 'iblocklist';
+    return null;
+  }
+
+  toggleSecret() {
+    this.showSecret.update(v => !v);
+  }
 
   get ipCount(): number {
     const raw = this.form?.get('data_raw')?.value || '';
@@ -66,7 +79,14 @@ export class FeedFormComponent implements OnInit {
       description: [''],
       format: ['cdir_text', Validators.required],
       update_interval: ['hourly'],
-      risk_score: [0, [Validators.min(0), Validators.max(100)]]
+      risk_score: [0, [Validators.min(0), Validators.max(100)]],
+      credentials: this.fb.group({
+        token: [''],
+        username: [''],
+        password: [''],
+        account_id: [''],
+        license_key: ['']
+      })
     });
   }
 
@@ -104,6 +124,9 @@ export class FeedFormComponent implements OnInit {
     if (format === 'embedded') {
       dataRawControl?.setValidators([Validators.required]);
       sourceControl?.clearValidators();
+    } else if (format === 'custom') {
+      dataRawControl?.clearValidators();
+      sourceControl?.clearValidators();
     } else {
       dataRawControl?.clearValidators();
       sourceControl?.setValidators([Validators.required]);
@@ -112,16 +135,30 @@ export class FeedFormComponent implements OnInit {
     sourceControl?.updateValueAndValidity();
   }
 
-  onSave() {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
+  private buildPayload(): any {
     const value: any = {
       ...(this.data || {}),
       ...this.form.value
     };
+    delete value.credentials_configured;
+
+    const rawCreds = value.credentials || {};
+    const provider = this.credentialProvider;
+    if (provider === 'ipinfo') {
+      value.credentials = { token: (rawCreds.token || '').trim() };
+    } else if (provider === 'maxmind') {
+      value.credentials = {
+        account_id: (rawCreds.account_id || '').trim(),
+        license_key: (rawCreds.license_key || '').trim()
+      };
+    } else if (provider === 'iblocklist') {
+      value.credentials = {
+        username: (rawCreds.username || '').trim(),
+        password: (rawCreds.password || '').trim()
+      };
+    } else {
+      delete value.credentials;
+    }
 
     if (value.format === 'embedded') {
       value.data = (value.data_raw || '')
@@ -133,7 +170,16 @@ export class FeedFormComponent implements OnInit {
       delete value.data;
     }
     delete value.data_raw;
+    return value;
+  }
 
+  onSave() {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const value = this.buildPayload();
     this.isLoading.set(true);
 
     const request$ = this.data?._id

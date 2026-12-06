@@ -175,6 +175,77 @@
     </div>
     }
 
+    @if (credentialProvider; as cp) {
+    <div formGroupName="credentials" class="credentials-section">
+      <div class="credentials-header">
+        <mat-icon>vpn_key</mat-icon>
+        <span translate="FEEDS.FORM.CREDENTIALS_TITLE"></span>
+      </div>
+
+      @if (cp === 'ipinfo') {
+      <div class="form-group">
+        <label class="form-label" for="cred-ipinfo-token" translate="FEEDS.FORM.IPINFO_TOKEN_LABEL"></label>
+        <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+          <input id="cred-ipinfo-token" matInput [type]="showSecret() ? 'text' : 'password'" formControlName="token"
+            [placeholder]="'FEEDS.FORM.IPINFO_TOKEN_PLACEHOLDER' | translate" autocomplete="off">
+          <button mat-icon-button matSuffix type="button" (click)="toggleSecret()"
+            [attr.aria-label]="'FEEDS.FORM.TOGGLE_SECRET' | translate">
+            <mat-icon>{{ showSecret() ? 'visibility' : 'visibility_off' }}</mat-icon>
+          </button>
+        </mat-form-field>
+      </div>
+      }
+
+      @if (cp === 'iblocklist') {
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="cred-ibl-user" translate="FEEDS.FORM.IBLOCKLIST_USERNAME_LABEL"></label>
+          <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+            <input id="cred-ibl-user" matInput formControlName="username"
+              [placeholder]="'FEEDS.FORM.IBLOCKLIST_USERNAME_PLACEHOLDER' | translate" autocomplete="off">
+          </mat-form-field>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="cred-ibl-pass" translate="FEEDS.FORM.IBLOCKLIST_PASSWORD_LABEL"></label>
+          <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+            <input id="cred-ibl-pass" matInput [type]="showSecret() ? 'text' : 'password'" formControlName="password"
+              [placeholder]="'FEEDS.FORM.IBLOCKLIST_PASSWORD_PLACEHOLDER' | translate" autocomplete="off">
+            <button mat-icon-button matSuffix type="button" (click)="toggleSecret()"
+              [attr.aria-label]="'FEEDS.FORM.TOGGLE_SECRET' | translate">
+              <mat-icon>{{ showSecret() ? 'visibility' : 'visibility_off' }}</mat-icon>
+            </button>
+          </mat-form-field>
+        </div>
+      </div>
+      }
+
+      @if (cp === 'maxmind') {
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="cred-mm-account" translate="FEEDS.FORM.MAXMIND_ACCOUNT_LABEL"></label>
+          <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+            <input id="cred-mm-account" matInput formControlName="account_id"
+              [placeholder]="'FEEDS.FORM.MAXMIND_ACCOUNT_PLACEHOLDER' | translate" autocomplete="off">
+          </mat-form-field>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="cred-mm-license" translate="FEEDS.FORM.MAXMIND_LICENSE_LABEL"></label>
+          <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+            <input id="cred-mm-license" matInput [type]="showSecret() ? 'text' : 'password'" formControlName="license_key"
+              [placeholder]="'FEEDS.FORM.MAXMIND_LICENSE_PLACEHOLDER' | translate" autocomplete="off">
+            <button mat-icon-button matSuffix type="button" (click)="toggleSecret()"
+              [attr.aria-label]="'FEEDS.FORM.TOGGLE_SECRET' | translate">
+              <mat-icon>{{ showSecret() ? 'visibility' : 'visibility_off' }}</mat-icon>
+            </button>
+          </mat-form-field>
+        </div>
+      </div>
+      }
+    </div>
+    }
+
     <div class="form-group">
       <label class="form-label" for="feed-description">
         <span translate="FEEDS.FORM.DESCRIPTION_LABEL"></span>

@@ -104,7 +104,7 @@
     "DASHBOARD": {
       "TITLE": "Admin Management Dashboard",
       "BADGE": "Web UI",
-      "DESCRIPTION": "Administrative Dashboard on port 5001 for real-time feed curation, allowlist management, and cache metrics."
+      "DESCRIPTION": "Administrative Dashboard on port 5001 for real-time feed curation, provider credentials (IPInfo, MaxMind, I-Blocklist), and cache metrics."
     }
   },
   "HOOKS": {

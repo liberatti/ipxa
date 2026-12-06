@@ -203,11 +203,6 @@ services:
       - API_KEY=dev_api_key
       - JWT_SECRET_KEY=change_me_in_production
       # - SECURITY_ENABLED=false
-      # - IPINFO_TOKEN=
-      # - IBLOCKLIST_USERNAME=
-      # - IBLOCKLIST_PASSWORD=
-      # - MAXMIND_ACCOUNT_ID=
-      # - MAXMIND_LICENSE_KEY=
     volumes:
       - data:/data
     ports:

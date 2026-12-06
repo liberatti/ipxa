@@ -44,9 +44,9 @@
 ## 🎨 Admin Management Dashboard
 
 The **Admin Dashboard** (accessible at `/ipxa/admin`) provides a high-contrast web interface for:
-- Live threat feed orchestration (remote URL sync or manual CIDR embedding).
+- Live threat feed orchestration (remote URL sync, manual CIDR embedding, and per-provider credentials for `ipinfo`, `iblocklist`, and `maxmind`).
 - Interactive IP intelligence lookup with GeoIP, ASN, risk evaluation, and matched feeds.
-- Full session security with JWT authentication.
+- Full session security with JWT authentication (`HttpOnly` refresh cookie + in-memory access token).
 
 ### Default Access Credentials
 
@@ -74,13 +74,9 @@ services:
     environment:
       - ADMIN_PASSWORD=xxxxxxxxxxxxx
       - API_KEY=xxxxxxxxxxxxx
-      - IPINFO_TOKEN=xxxxxxxxxxxxx
+      - JWT_SECRET_KEY=xxxxxxxxxxxxx
       - LOGLEVEL=INFO
       - SECURITY_ENABLED=true
-      - IBLOCKLIST_USERNAME=xxxxxxxxxxxxx@xxxxxxxxxxxxx.xxx
-      - IBLOCKLIST_PASSWORD=xxxxxxxxxxxxx
-      - MAXMIND_ACCOUNT_ID=xxxxxxxxxxxxx
-      - MAXMIND_LICENSE_KEY=xxxxxxxxxxxxx
     volumes:
       - ipxa_data:/opt/ipxa/data
     deploy:
@@ -316,6 +312,7 @@ Feeds can be configured via JSON files in `config/` or dynamically edited in the
 | `data` | Array of CIDRs / IPs (when format is `embedded`) |
 | `risk_score` | Weighted score contribution (0-10) |
 | `update_interval` | Automatic synchronization interval (`hourly`, `daily`) |
+| `credentials` | Optional provider credentials (`token` for `ipinfo`, `username`/`password` for `iblocklist`, `account_id`/`license_key` for `maxmind`) configured via the Admin Dashboard |
 
 ---
 

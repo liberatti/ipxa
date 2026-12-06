@@ -104,7 +104,7 @@
     "DASHBOARD": {
       "TITLE": "Dashboard de Gestão Administrativa",
       "BADGE": "Web UI",
-      "DESCRIPTION": "Dashboard administrativo na porta 5001 para curadoria de feeds em tempo real, gerenciamento de allowlists e métricas de cache."
+      "DESCRIPTION": "Dashboard administrativo na porta 5001 para curadoria de feeds em tempo real, credenciais de provedores (IPInfo, MaxMind, I-Blocklist) e métricas de cache."
     }
   },
   "HOOKS": {

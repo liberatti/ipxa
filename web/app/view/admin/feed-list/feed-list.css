@@ -418,6 +418,28 @@
   overflow-wrap: anywhere;
 }
 
+.provider-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cred-warn-btn {
+  width: 28px !important;
+  height: 28px !important;
+  padding: 2px !important;
+  color: var(--warning-color) !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.cred-warn-btn mat-icon {
+  font-size: 18px !important;
+  width: 18px !important;
+  height: 18px !important;
+}
+
 .mobile-card-actions {
   display: flex;
   align-items: center;

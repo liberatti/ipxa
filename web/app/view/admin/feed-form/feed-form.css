@@ -187,6 +187,33 @@ textarea#feed-description {
   resize: vertical !important;
 }
 
+.credentials-section {
+  background: var(--background-panel-alt);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.credentials-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-blue);
+}
+
+.credentials-header mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+
 /* Dialog Actions / Footer */
 .dialog-actions {
   padding: 10px 20px 14px !important;

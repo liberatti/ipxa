@@ -243,11 +243,16 @@ jobs:
             -v "$PWD:/workspace" \
             -w /workspace \
             "$UBUNTU_IMAGE" \
-            bash packaging/deb/build-deb.sh \
-              "$DEB_VERSION" \
-              "$DEB_RELEASE" \
-              "$UBUNTU_TAG" \
-              "/workspace/dist/debs/$DISTRO_NAME"
+            bash -c "
+              set -euo pipefail
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 python3-pip python3-venv python3-dev gcc
+              bash packaging/deb/build-deb.sh \
+                \"$DEB_VERSION\" \
+                \"$DEB_RELEASE\" \
+                \"$UBUNTU_TAG\" \
+                \"/workspace/dist/debs/$DISTRO_NAME\"
+            "
 
       - name: Upload DEB artifact (${{ matrix.distro }})
         uses: actions/upload-artifact@v4

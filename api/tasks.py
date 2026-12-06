@@ -149,15 +149,20 @@ def update_task(override_existing=False):
                         case "iptoasn":
                             feed_tool.update_ip2asn(feed)
                         case "ipinfo":
-                            if config.IPINFO_TOKEN:
-                                feed_tool.update_ipinfo(config.IPINFO_TOKEN, feed)
+                            creds = feed.get("credentials") or {}
+                            ipinfo_token = creds.get("token") or config.IPINFO_TOKEN
+                            if ipinfo_token:
+                                feed_tool.update_ipinfo(ipinfo_token, feed)
                             else:
                                 logger.warning("ipinfo token not provided")
                         case "maxmind":
-                            if config.MAXMIND_ACCOUNT_ID and config.MAXMIND_LICENSE_KEY:
+                            creds = feed.get("credentials") or {}
+                            mm_account = creds.get("account_id") or config.MAXMIND_ACCOUNT_ID
+                            mm_license = creds.get("license_key") or config.MAXMIND_LICENSE_KEY
+                            if mm_account and mm_license:
                                 feed_tool.update_maxmind(
-                                    config.MAXMIND_ACCOUNT_ID,
-                                    config.MAXMIND_LICENSE_KEY,
+                                    mm_account,
+                                    mm_license,
                                 )
                             else:
                                 logger.warning("MaxMind credentials not provided")

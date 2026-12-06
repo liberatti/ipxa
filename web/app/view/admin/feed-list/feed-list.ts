@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateDirective, TranslateService } from '@ngx-translate/core';
 import { FeedService } from '../../../services/feed.service';
 import { ConfigService, ConfigStats } from '../../../services/config.service';
@@ -29,6 +30,7 @@ import { ConfirmDialogComponent } from 'app/components/confirm-dialog/confirm-di
     MatCardModule, 
     MatDialogModule, 
     MatPaginatorModule,
+    MatTooltipModule,
     FormsModule,
     TranslatePipe,
     TranslateDirective
@@ -159,6 +161,14 @@ export class FeedListComponent implements OnInit {
 
   getFeedUrl(name: string): string {
     return this.feedService.getFeedContentUrl(name);
+  }
+
+  needsCredentialsWarning(feed: Feed): boolean {
+    const provider = (feed.provider || '').toLowerCase();
+    return (
+      ['ipinfo', 'maxmind', 'iblocklist'].includes(provider) &&
+      feed.credentials_configured === false
+    );
   }
 }
 
