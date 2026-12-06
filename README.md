@@ -8,9 +8,10 @@
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=flat-square)](https://opensource.org/licenses/Apache-2.0)
 [![Docker Pulls](https://img.shields.io/docker/pulls/liberatti/ipxa?style=flat-square&logo=docker&logoColor=white&color=2496ED)](https://hub.docker.com/r/liberatti/ipxa)
+[![Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-0ea5e9?style=flat-square&logo=github)](https://liberatti.github.io/ipxa/)
 [![Sponsor](https://img.shields.io/badge/Sponsor-♥-ea4aaa?style=flat-square&logo=github)](https://github.com/sponsors/liberatti)
 
-[Highlights](#-key-highlights) • [Snapshots](#-application-snapshots) • [Performance](#-performance--load-benchmark) • [Quick Deploy](#️-quick-deploy) • [Edge Hooks](#-server-integrations-edge-hooks) • [REST API](#-rest-api-reference) • [Feeds Catalog](#-integrated-feeds-catalog-config)
+[Highlights](#-key-highlights) • [Snapshots](#-application-snapshots) • [Performance](#-performance--load-benchmark) • [Quick Deploy](#️-quick-deploy) • [Edge Hooks](#-server-integrations-edge-hooks) • [REST API](#-rest-api-reference) • [Feeds Catalog](#-integrated-feeds-catalog-config) • [Developer Guide](README-DEV.md)
 
 </div>
 
@@ -67,13 +68,26 @@ The **Admin Dashboard** (accessible at `/ipxa/admin`) provides a high-contrast w
 - Interactive IP intelligence lookup with GeoIP, ASN, risk evaluation, and matched feeds.
 - Full session security with JWT authentication (`HttpOnly` refresh cookie + in-memory access token).
 
-### Default Access Credentials
+> [!WARNING]
+> Change the default `ADMIN_PASSWORD`, `API_KEY`, and `JWT_SECRET_KEY` before exposing IPXA outside localhost.
 
 | Variable | Description | Default Value |
 | :--- | :--- | :--- |
 | `ADMIN_EMAIL` | Administrator login email | `admin@local` |
 | `ADMIN_PASSWORD` | Administrator login password | `admin` |
 | `API_KEY` | Default API key for service calls | `dev_api_key` |
+
+---
+
+## 🧠 How It Works
+
+```mermaid
+flowchart LR
+    A["Edge Proxy (Nginx / Apache)"] -->|"GET /api/ip/info or /quick"| B["IPXA API (Gunicorn + TTLCache)"]
+    B -->|"In-Memory Radix Lookup"| C["PyTricia (RBL & GeoIP)"]
+    C -->|"O(1) Row Fetch & Enrichment"| D["SQLite + MaxMind .mmdb"]
+    E["Scheduled Sync (6h)"] -->|"Updates Feeds"| D
+```
 
 ---
 
@@ -110,6 +124,19 @@ Run the container:
 docker compose up -d
 ```
 Access the Dashboard at: **`http://localhost:5000/ipxa`**
+
+<details>
+<summary><strong>Optional Environment Variables (Performance & GeoIP Providers)</strong></summary>
+
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| `WORKERS` / `THREADS` | Gunicorn worker processes & threads per worker | `4` / `4` |
+| `CACHE_SIZE` / `CACHE_TTL` | Max cached IP entries per worker & TTL (seconds) | `10000` / `30` |
+| `MAXMIND_ACCOUNT_ID` / `MAXMIND_LICENSE_KEY` | Credentials for MaxMind GeoLite2 `.mmdb` sync | `None` |
+| `IPINFO_TOKEN` | API token for IPInfo Lite GeoIP dataset | `None` |
+| `IBLOCKLIST_USERNAME` / `IBLOCKLIST_PASSWORD` | Credentials for iBlocklist feeds | `None` |
+
+</details>
 
 ---
 
@@ -218,6 +245,9 @@ Response headers:
 - `x-country-code: CN`
 - `x-trusted: False`
 
+<details>
+<summary><strong>Example <code>GET /ipxa/api/ip/info/14.152.94.1</code> JSON response</strong></summary>
+
 ```json
 {
   "ip": {
@@ -252,6 +282,8 @@ Response headers:
   }
 }
 ```
+
+</details>
 
 ### 3. Security Check
 `GET /ipxa/api/ip/check/{address}`  
@@ -295,7 +327,9 @@ Optimized for firewalls and proxies. Returns risk score in JSON and response hea
 - `POST /ipxa/api/feed` / `PUT /ipxa/api/feed/{id}` / `DELETE /ipxa/api/feed/{id}` — Manage feeds
 - `GET /ipxa/api/config` / `GET /ipxa/api/config/geo` / `GET /ipxa/api/config/stats` — System config and runtime counters
 
-Example `GET /ipxa/api/feed?type=reputation&page=1&per_page=10` response:
+<details>
+<summary><strong>Example <code>GET /ipxa/api/feed?type=reputation&page=1&per_page=10</code> JSON response</strong></summary>
+
 ```json
 {
   "feeds": [
@@ -315,11 +349,16 @@ Example `GET /ipxa/api/feed?type=reputation&page=1&per_page=10` response:
 }
 ```
 
+</details>
+
 ---
 
 ## 📦 Integrated Feeds Catalog (`config/`)
 
 All feeds below are pre-configured in [`config/`](config/) and can be enabled, customized, or extended directly from the Admin Dashboard.
+
+<details>
+<summary><strong>View all 31 pre-configured feeds (16 Reputation, 11 Bypass, 4 GeoIP/ASN)</strong></summary>
 
 ### 🛡️ Reputation & Threat Feeds (16)
 
@@ -366,6 +405,8 @@ All feeds below are pre-configured in [`config/`](config/) and can be enabled, c
 | `IPInfo Lite` | `ipinfo` | `80` | `daily` | IPInfo Lite GeoIP & ASN dataset. |
 | `ip2asn-combined` | `iptoasn` | `70` | `daily` | IPtoASN combined IP-to-ASN & country mapping. |
 | `ipverse-country-ip-blocks` | `ipverse` | `60` | `daily` | IPverse country-level IPv4/IPv6 CIDR blocks. |
+
+</details>
 
 ---
 
