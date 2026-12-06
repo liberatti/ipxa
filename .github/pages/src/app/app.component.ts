@@ -200,7 +200,8 @@ services:
     image: liberatti/ipxa:latest
     container_name: ipxa
     environment:
-      - API_KEY=dev
+      - API_KEY=dev_api_key
+      - JWT_SECRET_KEY=change_me_in_production
       # - SECURITY_ENABLED=false
       # - IPINFO_TOKEN=
       # - IBLOCKLIST_USERNAME=
@@ -259,22 +260,36 @@ services:
 }`;
 
   readonly apiInfoCode = `GET /ipxa/api/ip/info/14.152.94.1
-x-api-key: dev
+x-api-key: dev_api_key
 
-# Response (HTTP 200 OK)
+# Response Headers:
+# x-risk-score: 9
+# x-cache: miss
+# x-country-code: CN
+# x-trusted: False
+
+# Response Body (HTTP 200 OK)
 {
   "ip": {
     "address": "14.152.94.1",
+    "broadcast": "14.152.95.255",
     "network": "14.152.80.0",
     "prefix": 20,
     "version": 4
   },
   "location": {
+    "city": null,
     "continent": "Asia",
+    "country": "China",
+    "country_code": "CN",
     "country_name": "China",
-    "country_code": "CN"
+    "geo_score": 70,
+    "latitude": 34.7732,
+    "longitude": 113.722,
+    "region": null
   },
   "organization": {
+    "asn_description": "",
     "asn_name": "CT-DONGGUAN-IDC CHINANET Guangdong province network",
     "asn_number": 134763
   },
@@ -288,21 +303,28 @@ x-api-key: dev
 }`;
 
   readonly apiCheckCode = `GET /ipxa/api/ip/check/14.152.94.1
-
-# Response (HTTP 200 OK)
-{
-  "ip": "14.152.94.1",
-  "risk_score": 9,
-  "reasons": [
-    "rbl:firehol_level1"
-  ]
-}`;
-
-  readonly apiQuickCode = `GET /ipxa/api/ip/quick/14.152.94.1
+x-api-key: dev_api_key
 
 # Response Headers:
 # x-risk-score: 9
-# x-country-code: CN
+# x-cache: miss
+# x-trusted: False
+
+# Response Body (HTTP 200 OK)
+{
+  "ip": "14.152.94.1",
+  "reasons": [
+    "rbl:firehol_level1"
+  ],
+  "risk_score": 9
+}`;
+
+  readonly apiQuickCode = `GET /ipxa/api/ip/quick/14.152.94.1
+x-api-key: dev_api_key
+
+# Response Headers:
+# x-risk-score: 9
+# x-cache: miss
 # x-trusted: False
 
 # Response Body (HTTP 200 OK)

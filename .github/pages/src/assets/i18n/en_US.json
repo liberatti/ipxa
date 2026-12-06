@@ -142,7 +142,7 @@
     "TAB_CHECK": "2. Security Check (/api/ip/check)",
     "CHECK_DESC": "Simplified response focused strictly on threat reputation, risk score, and feed trigger list.",
     "TAB_QUICK": "3. Quick Decision (/api/ip/quick)",
-    "QUICK_DESC": "Optimized for firewalls and proxies. Returns risk score in JSON body and <code>x-risk-score</code>, <code>x-country-code</code> headers.",
+    "QUICK_DESC": "Optimized for firewalls and proxies. Returns risk score in JSON body and <code>x-risk-score</code>, <code>x-cache</code>, <code>x-trusted</code> headers.",
     "BTN_COPY": "Copy Example",
     "COPIED": "Copied"
   },

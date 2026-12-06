@@ -142,7 +142,7 @@
     "TAB_CHECK": "2. Verificação de Segurança (/api/ip/check)",
     "CHECK_DESC": "Resposta simplificada focada estritamente na reputação de ameaça, pontuação de risco e lista de feeds disparados.",
     "TAB_QUICK": "3. Decisão Rápida (/api/ip/quick)",
-    "QUICK_DESC": "Otimizado para firewalls e proxies. Retorna pontuação de risco no corpo JSON e cabeçalhos <code>x-risk-score</code> e <code>x-country-code</code>.",
+    "QUICK_DESC": "Otimizado para firewalls e proxies. Retorna pontuação de risco no corpo JSON e cabeçalhos <code>x-risk-score</code>, <code>x-cache</code> e <code>x-trusted</code>.",
     "BTN_COPY": "Copiar Exemplo",
     "COPIED": "Copiado"
   },
