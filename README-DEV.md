@@ -1,42 +1,31 @@
 # IPXA — Developer Guide
 
-Guide for local development, running tests (`pytest`), linting, and building packages (`.rpm` and `.deb`).
+Guide for local development, running load tests (`locust`), linting, and building packages (`.rpm` and `.deb`).
 
 ---
 
-## 🧪 Running Tests (`pytest`)
+## 🧪 Running Load Tests (`locust`)
 
-The project includes unit tests and End-to-End (E2E) tests powered by `pytest` and `playwright` (configured in [`pytest.ini`](pytest.ini)).
+The project includes a load test powered by `locust` in [`tests/locustfile.py`](tests/locustfile.py).
 
-### 1. Unit Tests
+Simulates 100 concurrent users sending 50 requests each to `GET /api/ip/info/{ip}` authenticated via `x-api-key`, downloading and sharding IPs from `config/feed-firehol_level1-network.json`.
 
-Fast, isolated tests for backend utilities and validation logic without browser or external service dependencies:
-
-```bash
-pytest -m unit -v
-```
-
-### 2. End-to-End (E2E) Tests
-
-Playwright-driven browser tests validating full user journeys (authentication, dashboard navigation, UI error feedback, and IP inspection).
-
-> **Prerequisite:** Ensure the IPXA application is running (default: `http://localhost:5000` or configured via `APP_BASE_URL`).
+> **Prerequisite:** Ensure the IPXA application is running locally (default: `http://localhost:5000`) and install dev dependencies (`pip install -r requirements-dev.txt`).
 
 ```bash
-# Run all E2E tests
-pytest -m e2e -v
+# Headless mode: 100 concurrent users, 50 requests per user (5,000 total)
+locust -f tests/locustfile.py --headless -u 100 -r 100
 
-# Record video and trace artifacts
-pytest -m e2e --video on --tracing on --output=test-results/
+# Web UI mode (http://localhost:8089), continuous load (unlimited requests per user)
+IPXA_LOAD_REQUESTS_PER_CLIENT=0 locust -f tests/locustfile.py
 
-# Run with a visible browser window
-pytest tests/e2e/ -v --headed
-```
-
-Record new browser scenarios with Playwright:
-
-```bash
-playwright codegen http://localhost:5000/ipxa/login --target python
+# Customize target host, feed, API key, or block threshold
+IPXA_HOST=http://localhost:5000 \
+IPXA_FEED_CONFIG=config/feed-firehol_level1-network.json \
+IPXA_API_KEY=dev_api_key \
+IPXA_LOAD_REQUESTS_PER_CLIENT=50 \
+IPXA_BLOCK_THRESHOLD=1 \
+locust -f tests/locustfile.py --headless -u 100 -r 100 --html=load-report.html
 ```
 
 ### 3. Python Lint & Frontend Build

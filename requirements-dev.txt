@@ -1,5 +1,2 @@
-playwright
-pytest
-pytest-playwright
-pytest-html
+locust
 flake8

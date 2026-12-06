@@ -14,3 +14,4 @@ requests==2.34.2
 pytz==2026.6
 marshmallow==4.4.0
 PyJWT==2.15.1
+pytricia>=1.0.2
