@@ -304,7 +304,7 @@ jobs:
             "repos/$GH_REPO/milestones?state=all&per_page=100" \
             > "$RUNNER_TEMP/milestones.json"
 
-          MILESTONE=$(jq -cer --arg version "$MILESTONE_VERSION" '
+          MILESTONE=$(jq -cr --arg version "$MILESTONE_VERSION" '
             [
               .[][] |
               select(
@@ -315,13 +315,22 @@ jobs:
               )
             ] as $matches |
             if ($matches | length) == 0 then
-              error("No milestone found for release version " + $version)
+              null
             elif ($matches | length) > 1 then
               error("More than one milestone matches release version " + $version)
             else
               $matches[0]
             end
           ' "$RUNNER_TEMP/milestones.json")
+
+          if [ "$MILESTONE" = "null" ] || [ -z "$MILESTONE" ]; then
+            echo "No milestone found for release version $MILESTONE_VERSION; skipping milestone release notes."
+            printf '# Release %s\n\n_No milestone found for release version %s._\n' \
+              "$RELEASE_VERSION" "$MILESTONE_VERSION" > ./dist/release-notes.md
+            echo "milestone_number=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           MILESTONE_NUMBER=$(jq -r '.number' <<< "$MILESTONE")
           MILESTONE_TITLE=$(jq -r '.title' <<< "$MILESTONE")
 
@@ -478,6 +487,7 @@ jobs:
           git push origin --delete "$BRANCH"
 
       - name: Close Milestone
+        if: steps.release_notes.outputs.milestone_number != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
