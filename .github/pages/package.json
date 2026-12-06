@@ -1,6 +1,6 @@
 {
   "name": "ipxa-docs-pages",
-  "version": "v1.0.10",
+  "version": "v1.0.12",
   "private": true,
   "scripts": {
     "ng": "ng",
