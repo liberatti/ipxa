@@ -1,0 +1,36 @@
+ARG EL_IMAGE=almalinux:9
+
+FROM node:22 AS build_frontend
+ENV NG_DISABLE_VERSION_CHECK=1
+
+WORKDIR /workspace/web
+
+COPY web/package*.json ./
+RUN npm install --legacy-peer-deps
+
+COPY web /workspace/web
+RUN npm run build
+
+FROM ${EL_IMAGE} AS build_rpm
+
+ARG RPM_VERSION=1.0.12
+ARG RPM_RELEASE=1
+ARG RPM_DIST=.el9
+
+RUN dnf install -y rpm-build systemd-rpm-macros && dnf clean all
+
+WORKDIR /workspace
+
+COPY . /workspace
+COPY --from=build_frontend /workspace/web/dist /workspace/web/dist
+
+RUN mkdir -p /root/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS} /rpms \
+  && rpmbuild -bb packaging/rpm/ipxa.spec \
+    --define "_sourcedir /workspace" \
+    --define "_rpmdir /root/rpmbuild/RPMS" \
+    --define "_version ${RPM_VERSION}" \
+    --define "_release ${RPM_RELEASE}" \
+    --define "dist ${RPM_DIST}" \
+  && find /root/rpmbuild/RPMS -name '*.rpm' -exec cp -v {} /rpms/ \;
+
+CMD ["sh", "-c", "mkdir -p /out && cp -v /rpms/*.rpm /out/"]

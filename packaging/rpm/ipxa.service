@@ -1,0 +1,19 @@
+[Unit]
+Description=IPXA Threat Intelligence, GeoIP & RBL Orchestration Platform
+After=network.target
+
+[Service]
+Type=simple
+User=ipxa
+Group=ipxa
+WorkingDirectory=/opt/ipxa
+Environment=APP_BASE=/opt/ipxa
+Environment=DB_PATH=/var/lib/ipxa
+Environment=PYTHONUNBUFFERED=1
+Environment=PATH=/opt/ipxa/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/opt/ipxa/venv/bin/gunicorn -c /opt/ipxa/api/gunicorn_config.py main:app
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -98,8 +98,91 @@ jobs:
           path: ${{ runner.temp }}/digests/*
           retention-days: 1
 
+  build-rpm:
+    runs-on: ubuntu-latest
+    needs: checkout
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - el: el8
+            image: almalinux:8
+            dist: .el8
+          - el: el9
+            image: almalinux:9
+            dist: .el9
+          - el: el10
+            image: almalinux:10
+            dist: .el10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build frontend
+        working-directory: web
+        run: |
+          npm install --legacy-peer-deps
+          npm run build
+
+      - name: Derive RPM version and release
+        id: rpm_meta
+        env:
+          RELEASE_VERSION: ${{ needs.checkout.outputs.version }}
+        run: |
+          RAW_VER="${RELEASE_VERSION#v}"
+          BASE_VER="${RAW_VER%%-*}"
+          SUFFIX="${RAW_VER#"$BASE_VER"}"
+          if [ -n "$SUFFIX" ]; then
+            SAFE_SUFFIX=$(echo "${SUFFIX#-}" | tr '-' '.')
+            RPM_RELEASE="1.${SAFE_SUFFIX}"
+          else
+            RPM_RELEASE="1"
+          fi
+          echo "version=$BASE_VER" >> "$GITHUB_OUTPUT"
+          echo "release=$RPM_RELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Build RPM (${{ matrix.el }})
+        env:
+          RPM_VERSION: ${{ steps.rpm_meta.outputs.version }}
+          RPM_RELEASE: ${{ steps.rpm_meta.outputs.release }}
+          RPM_DIST: ${{ matrix.dist }}
+          EL_IMAGE: ${{ matrix.image }}
+          EL_NAME: ${{ matrix.el }}
+        run: |
+          mkdir -p "./dist/rpms/$EL_NAME"
+          docker run --rm \
+            -v "$PWD:/workspace" \
+            -w /workspace \
+            "$EL_IMAGE" \
+            bash -c "
+              set -euo pipefail
+              dnf install -y rpm-build systemd-rpm-macros
+              mkdir -p /root/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+              rpmbuild -bb packaging/rpm/ipxa.spec \
+                --define '_sourcedir /workspace' \
+                --define '_rpmdir /root/rpmbuild/RPMS' \
+                --define '_version $RPM_VERSION' \
+                --define '_release $RPM_RELEASE' \
+                --define 'dist $RPM_DIST'
+              find /root/rpmbuild/RPMS -name '*.rpm' -exec cp -v {} \"/workspace/dist/rpms/$EL_NAME/\" \;
+            "
+
+      - name: Upload RPM artifact (${{ matrix.el }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpms-${{ matrix.el }}
+          path: ./dist/rpms/${{ matrix.el }}/*.rpm
+          if-no-files-found: error
+          retention-days: 1
+
   publish-tag:
-    needs: [checkout, build-app-image]
+    needs: [checkout, build-app-image, build-rpm]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -111,6 +194,13 @@ jobs:
         with:
           path: ${{ runner.temp }}/digests
           pattern: digests-*
+          merge-multiple: true
+
+      - name: Download RPMs
+        uses: actions/download-artifact@v4
+        with:
+          path: ./dist/rpms
+          pattern: rpms-*
           merge-multiple: true
 
       - name: Generate release notes from milestone
