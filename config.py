@@ -29,7 +29,8 @@ MAXMIND_LICENSE_KEY = os.environ.get("MAXMIND_LICENSE_KEY", None)
 
 IPINFO_TOKEN = os.environ.get("IPINFO_TOKEN", None)
 
-cache = TTLCache(maxsize=1000, ttl=int(os.environ.get("CACHE_TTL", 30)))
+CACHE_SIZE = int(os.environ.get("CACHE_SIZE", 10000))
+cache = TTLCache(maxsize=CACHE_SIZE, ttl=int(os.environ.get("CACHE_TTL", 30)))
 
 WORKERS = int(os.environ.get("WORKERS", 4))
 THREADS = int(os.environ.get("THREADS", 4))

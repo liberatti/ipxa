@@ -24,7 +24,7 @@ def cached(prefix):
                 headers = {
                     "x-risk-score": hit["security"]["risk_score"],
                     "x-cache": "hit",
-                    "x-country-code": hit["location"]["country_code"],
+                    "x-country-code": hit.get("location", {}).get("country_code", ""),
                     "x-trusted": hit["security"]["trusted"],
                 }
                 return response_data(hit, headers=headers)

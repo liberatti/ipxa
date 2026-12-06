@@ -90,6 +90,7 @@ def on_exit(server):
 
 workers = _config.WORKERS
 threads = _config.THREADS
+worker_class = os.environ.get("WORKER_CLASS", "gthread")
 preload_app = False
 bind = "0.0.0.0:5000"
 scheduler_started = False

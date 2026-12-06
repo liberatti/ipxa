@@ -15,9 +15,11 @@ FROM --platform=$TARGETPLATFORM alpine:3.23.3 AS main
 
 RUN apk add --no-cache \
     python3 \
+    python3-dev \
     py3-pip \
     git \
-    gcc
+    gcc \
+    musl-dev
   
 ENV PYTHONUSERBASE=/opt/ipxa/site-packages
 ENV PATH=/opt/ipxa/venv/bin:$PATH
