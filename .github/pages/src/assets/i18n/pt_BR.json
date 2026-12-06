@@ -50,12 +50,12 @@
   "SCREENSHOTS": {
     "BADGE": "UI & Observabilidade",
     "TITLE": "Interfaces Intuitivas de Gestão e Consulta",
-    "SUBTITLE": "Dashboard administrativo em dark mode, isolamento multi-workspace e orquestração de feeds de ameaças.",
+    "SUBTITLE": "Dashboard administrativo, estatísticas de cache em tempo real e orquestração de feeds de ameaças.",
     "LIVE_TAG": "Interface Web ao Vivo",
     "OPEN_ORIGINAL": "Ver imagem completa",
     "ADMIN_DASHBOARD": {
       "TITLE": "Dashboard de Gerenciamento Administrativo",
-      "SUBTITLE": "Gerenciamento dinâmico de feeds de ameaças e configuração de workspaces",
+      "SUBTITLE": "Gerenciamento dinâmico de feeds de ameaças e allowlists",
       "DESCRIPTION": "Dashboard administrativo de alto contraste em dark mode para gerenciar listas de ameaças RBL, chaves de API, listas CIDR e parâmetros de monitoramento do sistema.",
       "URL": "http://localhost:5001/admin/feeds",
       "TAG_1": "+15 Monitores RBL Ativos",
@@ -63,12 +63,12 @@
       "TAG_3": "Tema Dark de Alto Contraste"
     },
     "IP_INFO": {
-      "TITLE": "Multi-Workspace & Inteligência de IP",
-      "SUBTITLE": "GeoIP abrangente e detalhamento de ameaças por workspace",
+      "TITLE": "Inspetor de Inteligência de IP",
+      "SUBTITLE": "GeoIP abrangente, ASN e detalhamento de ameaças",
       "DESCRIPTION": "Inspeção detalhada de dados cobrindo continente, país, coordenadas, organização, nível de risco e motivos de correspondência nas RBLs.",
       "URL": "http://localhost:5001/intelligence/lookup",
       "TAG_1": "GeoIP & ASN < 5ms",
-      "TAG_2": "Isolamento Multi-Tenant",
+      "TAG_2": "Listas de Bypass Confiáveis",
       "TAG_3": "Score de Risco Ponderado"
     }
   },
@@ -91,10 +91,10 @@
       "BADGE": "Resposta < 5ms",
       "DESCRIPTION": "Endpoints especializados: metadados completos (/api/ip/info), checagens de segurança (/api/ip/check) e pontuação headless para proxies (/api/ip/quick) com cabeçalhos x-risk-score."
     },
-    "WORKSPACE": {
-      "TITLE": "Isolamento Multi-Workspace",
-      "BADGE": "Multi-Tenant",
-      "DESCRIPTION": "Isole configurações, feeds de ameaças personalizados e chaves de API entre diferentes ambientes, organizações ou perímetros de segurança."
+    "SECURITY": {
+      "TITLE": "Segurança JWT & API Key",
+      "BADGE": "Auth & RBAC",
+      "DESCRIPTION": "Proteja endpoints da API e o Painel Administrativo com autenticação JWT, refresh tokens e acesso de serviço via x-api-key."
     },
     "HOOKS": {
       "TITLE": "Integrações de Servidor na Borda",
@@ -104,7 +104,7 @@
     "DASHBOARD": {
       "TITLE": "Dashboard de Gestão Administrativa",
       "BADGE": "Web UI",
-      "DESCRIPTION": "Dashboard administrativo em dark mode na porta 5001 para curadoria de feeds em tempo real, configuração de workspaces e métricas."
+      "DESCRIPTION": "Dashboard administrativo na porta 5001 para curadoria de feeds em tempo real, gerenciamento de allowlists e métricas de cache."
     }
   },
   "HOOKS": {

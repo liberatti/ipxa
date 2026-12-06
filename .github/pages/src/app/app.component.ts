@@ -131,10 +131,10 @@ export class AppComponent {
       descriptionKey: 'FEATURES.API_FLAVORS.DESCRIPTION'
     },
     {
-      icon: 'domain',
-      titleKey: 'FEATURES.WORKSPACE.TITLE',
-      badgeKey: 'FEATURES.WORKSPACE.BADGE',
-      descriptionKey: 'FEATURES.WORKSPACE.DESCRIPTION'
+      icon: 'lock',
+      titleKey: 'FEATURES.SECURITY.TITLE',
+      badgeKey: 'FEATURES.SECURITY.BADGE',
+      descriptionKey: 'FEATURES.SECURITY.DESCRIPTION'
     },
     {
       icon: 'integration_instructions',
