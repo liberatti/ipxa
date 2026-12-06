@@ -1,6 +1,6 @@
 import {Injectable, Injector} from '@angular/core';
 import {APIService} from './api.service';
-import {Observable} from 'rxjs';
+import {Observable, throwError} from 'rxjs';
 import {HttpHeaders, HttpParams} from '@angular/common/http';
 import {Router} from '@angular/router';
 import moment from 'moment';
@@ -42,8 +42,10 @@ export class OAuthService extends APIService<OIDCToken, string> {
     }
 
     storeTokens(token: OIDCToken) {
+        const existing = this.localStorage.get('oidc') as OIDCToken | null;
         const payload = jwtDecode(token.access_token) as OIDCToken;
-        this.localStorage.set('oidc', Object.assign({}, token, {
+        this.localStorage.set('oidc', Object.assign({}, existing || {}, token, {
+            'refresh_token': token.refresh_token || existing?.refresh_token,
             'created_on': moment().toISOString(),
             'role': payload.profile.role
         }));
@@ -64,12 +66,14 @@ export class OAuthService extends APIService<OIDCToken, string> {
 
     refreshToken(): Observable<OIDCToken> {
         const oidc = this.localStorage.get('oidc') as OIDCToken;
-        if (!oidc) {
+        if (!oidc?.refresh_token) {
+            this.resetTokens();
             this.router.navigate(['/login']);
+            return throwError(() => new Error('No refresh token available'));
         }
 
         const headers = new HttpHeaders({
-            'Refresh-Token': oidc['refresh_token'],
+            'Refresh-Token': oidc.refresh_token,
         });
         return this.httpClient.get<OIDCToken>(`${this.END_POINT}/token`, {headers});
     }

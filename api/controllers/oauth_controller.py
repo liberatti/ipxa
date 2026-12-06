@@ -2,6 +2,7 @@ import traceback
 from typing import Dict
 
 import bcrypt
+import jwt
 from api.middleware.controllers.base_controller import (
     response_data,
     response_error_parse,
@@ -35,25 +36,27 @@ def refresh_token() -> Response:
     Refreshes the access token using a valid refresh token from the request.
 
     Returns:
-        Response: A Flask Response object containing the new access token or an error message.
+        Response: A Flask Response object containing the new access and refresh tokens or an error message.
     """
-    r_token = JWTManager.get_current_instance().get_refresh_token_from_request()
     try:
-        payload = JWTManager.get_current_instance().decode(r_token)
+        jwt_mgr = JWTManager.get_current_instance()
+        r_token = jwt_mgr.get_refresh_token_from_request()
+        if not r_token:
+            return response_error_401(msg="Missing refresh token")
+
+        payload = jwt_mgr.decode(r_token)
         with UserDao() as dao:
             user = dao.get_by_id(payload["sub"])
         if not user:
-            return response_error_500(msg="Authorization failed")
+            return response_error_401(msg="Authorization failed")
 
-        return response_data(
-            {
-                "access_token": JWTManager.get_current_instance().create_access_token(user["_id"], authorities=[user["role"]], profile=user),
-                "expires_in": JWT_EXPIRE,
-                "token_type": 'bearer'
-            }
-        )
+        return response_data(_create_oidc_token(user), schema=OIDCToken())
+    except jwt.ExpiredSignatureError:
+        return response_error_401(msg="Refresh token expired")
+    except jwt.InvalidTokenError as err:
+        return response_error_401(msg=f"Invalid refresh token: {err}")
     except Exception:
-        return response_error_500(msg="Authorization failed for token", details=traceback.format_exc())
+        return response_error_401(msg="Authorization failed for token", details=traceback.format_exc())
 
 
 @routes.route("/login", methods=["POST"])
