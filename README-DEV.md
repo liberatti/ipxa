@@ -4,31 +4,24 @@ Guide for local development, running load tests (`locust`), linting, and buildin
 
 ---
 
-## 🧪 Running Load Tests (`locust`)
+## 🧪 Testing & Development Workflow
 
-The project includes a load test powered by `locust` in [`tests/locustfile.py`](tests/locustfile.py).
+### 1. Load Testing & Updating Performance Assets (`locust`)
 
-Simulates 100 concurrent users sending 50 requests each to `GET /api/ip/info/{ip}` authenticated via `x-api-key`, downloading and sharding IPs from `config/feed-firehol_level1-network.json`.
-
-> **Prerequisite:** Ensure the IPXA application is running locally (default: `http://localhost:5000`) and install dev dependencies (`pip install -r requirements-dev.txt`).
+Running [`tests/locustfile.py`](tests/locustfile.py) against a local IPXA instance (`http://localhost:5000`) automatically regenerates [`.github/pages/src/assets/performance-chart.svg`](.github/pages/src/assets/performance-chart.svg) (used in `README.md`) and updates the Response Capacity metric card in `.github/pages` on completion (set `IPXA_UPDATE_PERF_ASSETS=false` to skip asset updates).
 
 ```bash
-# Headless mode: 100 concurrent users, 50 requests per user (5,000 total)
-locust -f tests/locustfile.py --headless -u 100 -r 100
+# 1. Install dev dependencies
+pip install -r requirements-dev.txt
 
-# Web UI mode (http://localhost:8089), continuous load (unlimited requests per user)
-IPXA_LOAD_REQUESTS_PER_CLIENT=0 locust -f tests/locustfile.py
+# 2. Run load test (100 concurrent users for 30s across 2 worker processes; auto-updates performance assets)
+locust -f tests/locustfile.py --headless --processes 2 -u 100 -r 50 -t 30s
 
-# Customize target host, feed, API key, or block threshold
-IPXA_HOST=http://localhost:5000 \
-IPXA_FEED_CONFIG=config/feed-firehol_level1-network.json \
-IPXA_API_KEY=dev_api_key \
-IPXA_LOAD_REQUESTS_PER_CLIENT=50 \
-IPXA_BLOCK_THRESHOLD=1 \
-locust -f tests/locustfile.py --headless -u 100 -r 100 --html=load-report.html
+# 3. Verify GitHub Pages Angular build
+cd .github/pages && npm install --legacy-peer-deps && npm run build -- --base-href /ipxa/
 ```
 
-### 3. Python Lint & Frontend Build
+### 2. Python Lint & Frontend Build
 
 ```bash
 # Python lint
@@ -39,7 +32,7 @@ flake8 . --exclude=web --count --exit-zero --max-complexity=50 --max-line-length
 cd web && npm install --legacy-peer-deps && npm run build
 ```
 
-### 4. Manual API Testing (`api.rest`)
+### 3. Manual API Testing (`api.rest`)
 
 The [`api.rest`](api.rest) file contains all API endpoints ready to run directly in VS Code / IDEs using the **REST Client** extension.
 

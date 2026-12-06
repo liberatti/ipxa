@@ -39,15 +39,15 @@
         <div class="data-items">
           <div class="data-item">
             <span class="label" translate="IP_DETAILS.ORGANIZATION"></span>
-            <span class="value">{{ data.organization.asn_name }}</span>
+            <span class="value">{{ data.organization?.asn_name || '-' }}</span>
           </div>
           <div class="data-item">
             <span class="label" translate="IP_DETAILS.ASN"></span>
-            <span class="value highlight-box">AS{{ data.organization.asn_number }}</span>
+            <span class="value highlight-box">{{ data.organization?.asn_number ? ('AS' + data.organization.asn_number) : '-' }}</span>
           </div>
           <div class="data-item">
             <span class="label" translate="IP_DETAILS.DESCRIPTION"></span>
-            <span class="value secondary-text">{{ data.organization.asn_description || ('IP_DETAILS.NO_DESCRIPTION' | translate) }}</span>
+            <span class="value secondary-text">{{ data.organization?.asn_description || ('IP_DETAILS.NO_DESCRIPTION' | translate) }}</span>
           </div>
           <div class="data-item">
             <span class="label" translate="IP_DETAILS.NETWORK_RANGE"></span>
@@ -145,24 +145,26 @@
           <span translate="IP_DETAILS.GEOGRAPHIC_INTEL"></span>
         </div>
         <div class="location-layout">
-          <div class="country-hero">
-            <div class="flag-container">
-              <span class="fi fi-{{ data.location.country_code.toLowerCase() }} flag-main"></span>
+          @if (data.location?.country_code) {
+            <div class="country-hero">
+              <div class="flag-container">
+                <span class="fi fi-{{ data.location.country_code.toLowerCase() }} flag-main"></span>
+              </div>
+              <div class="country-names">
+                <span class="country-primary">{{ data.location.country_name }}</span>
+                <span class="country-secondary">{{ data.location.country_code }} &bull; {{ data.location.continent }}</span>
+              </div>
             </div>
-            <div class="country-names">
-              <span class="country-primary">{{ data.location.country_name }}</span>
-              <span class="country-secondary">{{ data.location.country_code }} &bull; {{ data.location.continent }}</span>
-            </div>
-          </div>
+          }
           
           <div class="geo-details">
-            @if (data.location.region) {
+            @if (data.location?.region) {
               <div class="detail-row">
                 <span class="label" translate="IP_DETAILS.REGION"></span>
                 <span class="value">{{ data.location.region }}</span>
               </div>
             }
-            @if (data.location.city) {
+            @if (data.location?.city) {
               <div class="detail-row">
                 <span class="label" translate="IP_DETAILS.CITY"></span>
                 <span class="value">{{ data.location.city }}</span>
@@ -172,13 +174,13 @@
               <span class="label" translate="IP_DETAILS.PROTOCOL"></span>
               <span class="value-pill">IPv{{ data.ip.version }}</span>
             </div>
-            @if (data.location.geo_score !== undefined && data.location.geo_score !== null) {
+            @if (data.location?.geo_score !== undefined && data.location?.geo_score !== null) {
               <div class="detail-row">
                 <span class="label" translate="IP_DETAILS.GEO_SCORE"></span>
                 <span class="value">{{ data.location.geo_score }}</span>
               </div>
             }
-            @if (data.location.latitude) {
+            @if (data.location?.latitude) {
               <div class="detail-row">
                 <span class="label" translate="IP_DETAILS.COORDINATES"></span>
                 <span class="value font-mono secondary-text small-coords">{{ data.location.latitude }}, {{ data.location.longitude }}</span>

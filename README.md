@@ -10,7 +10,7 @@
 [![Docker Pulls](https://img.shields.io/docker/pulls/liberatti/ipxa?style=flat-square&logo=docker&logoColor=white&color=2496ED)](https://hub.docker.com/r/liberatti/ipxa)
 [![Sponsor](https://img.shields.io/badge/Sponsor-♥-ea4aaa?style=flat-square&logo=github)](https://github.com/sponsors/liberatti)
 
-[Highlights](#-key-highlights) • [Snapshots](#-application-snapshots) • [Quick Deploy](#️-quick-deploy) • [Edge Hooks](#-server-integrations-edge-hooks) • [REST API](#-rest-api-reference) • [Feeds Catalog](#-integrated-feeds-catalog-config)
+[Highlights](#-key-highlights) • [Snapshots](#-application-snapshots) • [Performance](#-performance--load-benchmark) • [Quick Deploy](#️-quick-deploy) • [Edge Hooks](#-server-integrations-edge-hooks) • [REST API](#-rest-api-reference) • [Feeds Catalog](#-integrated-feeds-catalog-config)
 
 </div>
 
@@ -26,6 +26,20 @@
 | :---: | :---: |
 | ![Feeds Dashboard](.github/pages/src/assets/screenshot-01.png) | ![IP Details Inspector](.github/pages/src/assets/screenshot-02.png) |
 | *Manage threat feeds, risk scores, CIDRs, and allowlists with real-time cache stats.* | *Detailed inspection covering GeoIP, ASN, threat scoring, and matched RBL reasons.* |
+
+---
+
+## 📊 Performance & Load Benchmark
+
+Locust benchmark simulating **100 concurrent clients × 50 requests** (5,000 total) against `GET /ipxa/api/ip/info/{ip}` using the FireHOL Level 1 feed (`936.47 req/s`, `68 ms` median, `91 ms` p95, `0%` errors):
+
+<div align="center">
+
+![IPXA Performance Benchmark](.github/pages/src/assets/performance-chart.svg)
+
+</div>
+
+> Regenerate the chart from a Locust CSV run (`locust -f tests/locustfile.py --headless -u 100 -r 100 --csv=load_stats`) with `python3 tests/generate_perf_chart.py --csv load_stats`.
 
 ---
 

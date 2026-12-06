@@ -1,5 +1,6 @@
 import os
 import secrets
+import threading
 import pytz
 from cachetools import TTLCache
 import json
@@ -31,6 +32,19 @@ IPINFO_TOKEN = os.environ.get("IPINFO_TOKEN", None)
 
 CACHE_SIZE = int(os.environ.get("CACHE_SIZE", 10000))
 cache = TTLCache(maxsize=CACHE_SIZE, ttl=int(os.environ.get("CACHE_TTL", 30)))
+cache_lock = threading.RLock()
+
+
+def cache_get(key: str):
+    """Thread-safe read from the global TTLCache."""
+    with cache_lock:
+        return cache.get(key)
+
+
+def cache_set(key: str, value) -> None:
+    """Thread-safe write to the global TTLCache."""
+    with cache_lock:
+        cache[key] = value
 
 WORKERS = int(os.environ.get("WORKERS", 4))
 THREADS = int(os.environ.get("THREADS", 4))

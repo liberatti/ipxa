@@ -105,7 +105,7 @@ export class AppComponent {
   }
 
   readonly metrics: MetricItem[] = [
-    { labelKey: 'METRICS.LATENCY.LABEL', value: '< 5ms', captionKey: 'METRICS.LATENCY.CAPTION' },
+    { labelKey: 'METRICS.LATENCY.LABEL', value: '1716 req/s', captionKey: 'METRICS.LATENCY.CAPTION' },
     { labelKey: 'METRICS.FEEDS.LABEL', value: '20+ Feeds', captionKey: 'METRICS.FEEDS.CAPTION' },
     { labelKey: 'METRICS.PRIVATE.LABEL', value: '100% Private', captionKey: 'METRICS.PRIVATE.CAPTION' },
     { labelKey: 'METRICS.HOOKS.LABEL', value: 'Apache & Nginx', captionKey: 'METRICS.HOOKS.CAPTION' }

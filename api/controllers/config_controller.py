@@ -57,9 +57,12 @@ def get_stats() -> Response:
     with GeoIpDao() as geoip_dao:
         geoip_entries = geoip_dao.count_all(params=())
 
+    with config.cache_lock:
+        cache_size = config.cache.currsize
+
     return response_data(
         {
-            "cache_size": config.cache.currsize,
+            "cache_size": cache_size,
             "feeds_reputation": feeds_reputation,
             "feeds_bypass": feeds_bypass,
             "rbl_size": rbl_size,

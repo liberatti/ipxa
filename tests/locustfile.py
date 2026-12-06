@@ -2,24 +2,33 @@ import ipaddress
 import itertools
 import json
 import os
+import sys
 import threading
 from collections import Counter
 from pathlib import Path
 
-import requests
-from locust import HttpUser, constant, events, task
-from locust.exception import StopUser
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+import gevent
+import requests
+from locust import FastHttpUser, constant, events, task
+from locust.exception import StopUser
+from locust.runners import WorkerRunner
+
+from tests.generate_perf_chart import update_all_perf_assets
 DEFAULT_FEED_CONFIG = REPO_ROOT / "config" / "feed-firehol_level1-network.json"
 
 FEED_CONFIG_PATH = Path(os.environ.get("IPXA_FEED_CONFIG", str(DEFAULT_FEED_CONFIG)))
 API_KEY = os.environ.get("IPXA_API_KEY", "dev_api_key")
 APP_CONTEXT = os.environ.get("IPXA_APP_CONTEXT", "/ipxa").rstrip("/")
-REQUESTS_PER_CLIENT = int(os.environ.get("IPXA_LOAD_REQUESTS_PER_CLIENT", "50"))
+REQUESTS_PER_CLIENT = int(os.environ.get("IPXA_LOAD_REQUESTS_PER_CLIENT", "0"))
 BLOCK_THRESHOLD = int(os.environ.get("IPXA_BLOCK_THRESHOLD", "1"))
+UPDATE_PERF_ASSETS = os.environ.get("IPXA_UPDATE_PERF_ASSETS", "true").lower() == "true"
 
 _feed_ips: list[str] = []
+_feed_lock = threading.Lock()
 _user_counter = itertools.count()
 _stats_lock = threading.Lock()
 _custom_stats = {
@@ -67,19 +76,31 @@ def _extract_risk_score(response) -> int | None:
         except ValueError:
             pass
     try:
-        return int(response.json()["security"]["risk_score"])
+        return int(json.loads(response.text)["security"]["risk_score"])
     except (ValueError, KeyError, TypeError):
         return None
 
 
+def _ensure_feed_loaded() -> None:
+    """Load feed IPs once per process (supports both single and --processes mode)."""
+    global _feed_ips
+    if _feed_ips:
+        return
+    with _feed_lock:
+        if _feed_ips:
+            return
+        source_url, ips = _load_feed_ips(FEED_CONFIG_PATH)
+        if not ips:
+            raise RuntimeError(f"No valid IP/CIDR entries parsed from {source_url}")
+        _feed_ips = ips
+        print(f"[IPXA Load] Loaded {len(_feed_ips)} unique IPs from {source_url}")
+
+
 @events.test_start.add_listener
 def on_test_start(environment, **kwargs):
-    """Load and reset feed IPs and custom counters before the test starts."""
-    global _feed_ips, _user_counter
-    source_url, ips = _load_feed_ips(FEED_CONFIG_PATH)
-    if not ips:
-        raise RuntimeError(f"No valid IP/CIDR entries parsed from {source_url}")
-    _feed_ips = ips
+    """Reset custom counters and preload feed IPs before the test starts."""
+    global _user_counter
+    _ensure_feed_loaded()
     _user_counter = itertools.count()
     with _stats_lock:
         _custom_stats["ok"] = 0
@@ -87,12 +108,42 @@ def on_test_start(environment, **kwargs):
         _custom_stats["finished_users"] = 0
         _custom_stats["cache"].clear()
         _custom_stats["statuses"].clear()
-    print(f"[IPXA Load] Loaded {len(_feed_ips)} unique IPs from {source_url}")
 
 
-@events.test_stop.add_listener
-def on_test_stop(environment, **kwargs):
-    """Print IPXA-specific block rate and cache statistics when the test stops."""
+@events.report_to_master.add_listener
+def on_report_to_master(client_id, data):
+    """Send worker custom metrics delta to master and reset local counters."""
+    with _stats_lock:
+        data["ipxa_custom"] = {
+            "ok": _custom_stats["ok"],
+            "blocked": _custom_stats["blocked"],
+            "cache": dict(_custom_stats["cache"]),
+            "statuses": dict(_custom_stats["statuses"]),
+        }
+        _custom_stats["ok"] = 0
+        _custom_stats["blocked"] = 0
+        _custom_stats["cache"].clear()
+        _custom_stats["statuses"].clear()
+
+
+@events.worker_report.add_listener
+def on_worker_report(client_id, data):
+    """Aggregate worker custom metrics into master counters."""
+    payload = data.get("ipxa_custom")
+    if not payload:
+        return
+    with _stats_lock:
+        _custom_stats["ok"] += payload["ok"]
+        _custom_stats["blocked"] += payload["blocked"]
+        _custom_stats["cache"].update(payload["cache"])
+        _custom_stats["statuses"].update(payload["statuses"])
+
+
+@events.quitting.add_listener
+def on_quitting(environment, **kwargs):
+    """Print final aggregated custom metrics and update perf assets after all workers stop."""
+    if isinstance(environment.runner, WorkerRunner):
+        return
     with _stats_lock:
         ok = _custom_stats["ok"]
         blocked = _custom_stats["blocked"]
@@ -111,14 +162,39 @@ def on_test_stop(environment, **kwargs):
         f"Cache: {cache_counts} | Cache hit rate: {cache_hit_rate:.2f}%"
     )
 
+    total_stats = environment.stats.total
+    if UPDATE_PERF_ASSETS and total_stats.num_requests > 0:
+        clients = (
+            getattr(environment.parsed_options, "num_users", None)
+            or getattr(environment.runner, "target_user_count", None)
+            or 100
+        )
+        metrics = {
+            "clients": clients,
+            "requests": total_stats.num_requests,
+            "failures": total_stats.num_failures,
+            "rps": total_stats.total_rps,
+            "min_ms": round(total_stats.min_response_time or 0),
+            "avg_ms": round(total_stats.avg_response_time or 0),
+            "med_ms": round(total_stats.median_response_time or 0),
+            "p75_ms": round(total_stats.get_response_time_percentile(0.75) or 0),
+            "p90_ms": round(total_stats.get_response_time_percentile(0.90) or 0),
+            "p95_ms": round(total_stats.get_response_time_percentile(0.95) or 0),
+            "p99_ms": round(total_stats.get_response_time_percentile(0.99) or 0),
+            "max_ms": round(total_stats.max_response_time or 0),
+        }
+        update_all_perf_assets(metrics)
+        print("[IPXA Load] Updated .github/pages/src/assets/performance-chart.svg and metric card.")
 
-class IpxaApiUser(HttpUser):
+
+class IpxaApiUser(FastHttpUser):
     """Simulated client querying /api/ip/info/<ip> with x-api-key."""
 
     host = os.environ.get("IPXA_HOST", "http://localhost:5000")
     wait_time = constant(0)
 
     def on_start(self):
+        _ensure_feed_loaded()
         user_idx = next(_user_counter)
         num_users = max(1, getattr(self.environment.runner, "target_user_count", 100))
         shard = _feed_ips[user_idx % num_users :: num_users] or [
@@ -139,7 +215,7 @@ class IpxaApiUser(HttpUser):
                 finished = _custom_stats["finished_users"]
             target = getattr(self.environment.runner, "target_user_count", 0)
             if target and finished >= target:
-                self.environment.runner.quit()
+                gevent.spawn(self.environment.runner.quit)
             raise StopUser()
 
         ip = next(self._ip_cycle)
