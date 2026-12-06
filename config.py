@@ -45,7 +45,9 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin")
 API_KEY = os.environ.get("API_KEY", "dev_api_key")
 CORS = {
     r"/.*": {
-        "origins": "*",
+        "origins": os.environ.get("CORS_ORIGINS", r"^https?://.*").split(",")
+        if os.environ.get("CORS_ORIGINS")
+        else r"^https?://.*",
         "methods": ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
         "allow_headers": "*",
         "expose_headers": [
@@ -55,7 +57,7 @@ CORS = {
             "X-Page",
             "X-Size",
         ],
-        "supports_credentials": False,
+        "supports_credentials": True,
         "max_age": 3600,
     }
 }

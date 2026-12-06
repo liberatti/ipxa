@@ -1,5 +1,7 @@
-import { ApplicationConfig, provideZoneChangeDetection, InjectionToken } from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection, InjectionToken, provideAppInitializer, inject } from '@angular/core';
 import { APP_BASE_HREF } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
+import { OAuthService } from './services/oauth.service';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { environment } from 'environments/environment';
@@ -24,6 +26,7 @@ export const appConfig: ApplicationConfig = {
     { provide: MatPaginatorIntl, useClass: CustomMatPaginatorIntl },
 
     provideRouter(routes),
+    provideAppInitializer(() => firstValueFrom(inject(OAuthService).initSession())),
     provideHttpClient(
       withFetch(), withInterceptors([JwtInterceptor])
     ),

@@ -8,6 +8,12 @@ IPXA is IP reputation queries, GeoIP lookups, and integration with 15+ Real-time
 
 - Never commit credentials, JWT secret keys, TLS certificates, or personal data.
   Use the project's configuration mechanisms (`config.py` / environment variables) and identify secrets that operators must provide.
+  Ensure all Gunicorn workers share a consistent `JWT_SECRET_KEY` via environment configuration.
+- Keep JWT `access_token` values in frontend memory only (`OAuthService`); never persist
+  tokens in `localStorage` or `sessionStorage`. Store `refresh_token` in an `HttpOnly`
+  cookie (`ipxa_refresh_token`, `SameSite=Lax`, `Secure` on HTTPS, scoped to
+  `${APP_CONTEXT}/api/oauth`) rotated on `/api/oauth/token` and cleared on `DELETE /api/oauth/logout`,
+  sending `withCredentials: true` on auth requests.
 - Validate inputs at application boundaries. Preserve authentication, authorization,
   certificate validation, size limits, and existing security controls.
 - Do not weaken CORS, TLS, JWT, or WAF controls to make tests pass.

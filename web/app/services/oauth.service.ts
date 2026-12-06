@@ -1,9 +1,8 @@
 import {Injectable, Injector} from '@angular/core';
 import {APIService} from './api.service';
-import {Observable, throwError} from 'rxjs';
-import {HttpHeaders, HttpParams} from '@angular/common/http';
+import {catchError, map, Observable, of, tap} from 'rxjs';
+import {HttpParams} from '@angular/common/http';
 import {Router} from '@angular/router';
-import moment from 'moment';
 import {jwtDecode} from 'jwt-decode';
 import {LocalStorageService} from './localstorage.service';
 import {OIDCToken} from '../models/oauth';
@@ -31,6 +30,8 @@ export class UserService extends APIService<User, string> {
 })
 export class OAuthService extends APIService<OIDCToken, string> {
 
+    private accessToken: string | null = null;
+    private tokenExpiresAt = 0;
     userInfoData: any = null;
 
     constructor(
@@ -42,40 +43,50 @@ export class OAuthService extends APIService<OIDCToken, string> {
     }
 
     storeTokens(token: OIDCToken) {
-        const existing = this.localStorage.get('oidc') as OIDCToken | null;
-        const payload = jwtDecode(token.access_token) as OIDCToken;
-        this.localStorage.set('oidc', Object.assign({}, existing || {}, token, {
-            'refresh_token': token.refresh_token || existing?.refresh_token,
-            'created_on': moment().toISOString(),
-            'role': payload.profile.role
-        }));
+        this.accessToken = token.access_token;
+        const payload = jwtDecode<OIDCToken & { exp?: number }>(token.access_token);
+        this.tokenExpiresAt = payload.exp ? payload.exp * 1000 : 0;
+        this.userInfoData = payload.profile;
+        this.localStorage.remove('oidc');
     }
 
 
     resetTokens() {
-        this.localStorage.remove('oidc')
+        this.accessToken = null;
+        this.tokenExpiresAt = 0;
+        this.userInfoData = null;
+        this.localStorage.remove('oidc');
     }
 
     getAccessToken() {
-        const oidc = this.localStorage.get('oidc') as OIDCToken;
-        if (oidc)
-            return oidc.access_token;
-        else
-            return null;
+        return this.accessToken;
+    }
+
+    isTokenExpiringSoon(bufferMs = 60_000): boolean {
+        if (!this.accessToken || !this.tokenExpiresAt) {
+            return false;
+        }
+        return Date.now() >= this.tokenExpiresAt - bufferMs;
+    }
+
+    initSession(): Observable<boolean> {
+        if (this.accessToken || window.location.pathname.endsWith('/login')) {
+            return of(true);
+        }
+        return this.refreshToken().pipe(
+            tap((token: OIDCToken) => this.storeTokens(token)),
+            map(() => true),
+            catchError(() => {
+                this.resetTokens();
+                return of(false);
+            })
+        );
     }
 
     refreshToken(): Observable<OIDCToken> {
-        const oidc = this.localStorage.get('oidc') as OIDCToken;
-        if (!oidc?.refresh_token) {
-            this.resetTokens();
-            this.router.navigate(['/login']);
-            return throwError(() => new Error('No refresh token available'));
-        }
-
-        const headers = new HttpHeaders({
-            'Refresh-Token': oidc.refresh_token,
+        return this.httpClient.get<OIDCToken>(`${this.END_POINT}/token`, {
+            withCredentials: true
         });
-        return this.httpClient.get<OIDCToken>(`${this.END_POINT}/token`, {headers});
     }
 
     authorizeCode(provider: String, code: String): Observable<OIDCToken> {
@@ -94,16 +105,16 @@ export class OAuthService extends APIService<OIDCToken, string> {
 
     userInfo(): User | undefined {
         if (!this.userInfoData) {
-            const oidc = this.localStorage.get('oidc') as OIDCToken;
-            if (!oidc) {
-                this.router.navigate(['/login']);
+            if (!this.accessToken) {
+                return undefined;
             }
 
             try {
-                const u = jwtDecode(oidc.access_token) as OIDCToken
+                const u = jwtDecode(this.accessToken) as OIDCToken;
                 this.userInfoData = u.profile;
                 return this.userInfoData;
             } catch (error) {
+                this.resetTokens();
                 this.router.navigate(['/login']);
             }
         } else {
@@ -113,10 +124,14 @@ export class OAuthService extends APIService<OIDCToken, string> {
     }
 
     login(data: User): Observable<OIDCToken> {
-        return this.httpClient.post<OIDCToken>(this.END_POINT + "/login", data);
+        return this.httpClient.post<OIDCToken>(this.END_POINT + "/login", data, {
+            withCredentials: true
+        });
     }
 
     logout(): Observable<OIDCToken> {
-        return this.httpClient.delete<OIDCToken>(this.END_POINT + "/logout");
+        return this.httpClient.delete<OIDCToken>(this.END_POINT + "/logout", {
+            withCredentials: true
+        });
     }
 }

@@ -159,12 +159,14 @@ class JWTManager:
         return None
 
     def get_refresh_token_from_request(self) -> Optional[str]:
-        """Extracts and normalizes the Refresh-Token JWT from request headers.
+        """Extracts and normalizes the Refresh-Token JWT from request headers or HttpOnly cookie.
 
         Returns:
             str or None: Normalized refresh token if present, else None.
         """
-        token = request.headers.get("Refresh-Token", None)
+        token = request.headers.get("Refresh-Token", None) or request.cookies.get(
+            "ipxa_refresh_token", None
+        )
         if token:
             return self.normalize_token(token)
         return None

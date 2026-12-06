@@ -65,9 +65,18 @@ export class AdminLayoutComponent {
   }
 
   logout() {
-    this.oauthService.resetTokens();
-    this.localStorageService.clear();
-    this.router.navigate(['/login']);
+    this.oauthService.logout().subscribe({
+      next: () => {
+        this.oauthService.resetTokens();
+        this.localStorageService.clear();
+        this.router.navigate(['/login']);
+      },
+      error: () => {
+        this.oauthService.resetTokens();
+        this.localStorageService.clear();
+        this.router.navigate(['/login']);
+      }
+    });
   }
 }
 
