@@ -2,7 +2,6 @@ import os
 import sqlite3
 import threading
 import time
-from typing import Optional
 
 from api.middleware.controllers.base_controller import response_data, has_any_authority
 from api.middleware.logging_manager import logger
@@ -10,6 +9,7 @@ from flask import Blueprint, Response
 from geoip2 import database
 
 import config
+from api.tasks import set_task_status
 from api.tools.common import enrich_country, cached
 from api.tools.ip_index import geoip_index, rbl_index
 from api.tools.network_tool import NetworkTool
@@ -19,8 +19,6 @@ routes = Blueprint("ip", __name__)
 _thread_local = threading.local()
 _mmdb_lock = threading.Lock()
 _mmdb_readers: dict[str, tuple[float, database.Reader]] = {}
-_indexes_ready = threading.Event()
-_warming_in_progress = False
 
 
 def _get_thread_conn() -> sqlite3.Connection:
@@ -68,18 +66,9 @@ def _get_mmdb_reader(db_name: str):
         return reader
 
 
-def wait_for_indexes(timeout: Optional[float] = None) -> bool:
-    """Block incoming requests while warm-up index construction is in progress."""
-    if not _warming_in_progress or _indexes_ready.is_set():
-        return True
-    return _indexes_ready.wait(timeout=timeout)
-
-
 def warm_indexes() -> None:
     """Preload MaxMind readers and PyTricia indexes using a temporary connection."""
-    global _warming_in_progress
-    _warming_in_progress = True
-    _indexes_ready.clear()
+    set_task_status(warming=True)
     start_time = time.monotonic()
     logger.info("Starting IP index warm-up...")
     for db_name in ["ASN", "City"]:
@@ -97,8 +86,7 @@ def warm_indexes() -> None:
     finally:
         if conn is not None:
             conn.close()
-        _indexes_ready.set()
-        _warming_in_progress = False
+        set_task_status(warming=False)
         elapsed = time.monotonic() - start_time
         logger.info(f"IP index warm-up completed in {elapsed:.2f}s.")
 

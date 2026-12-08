@@ -8,7 +8,7 @@ import schedule
 from api.middleware.logging_manager import logger, LoggingManager
 
 import config as _config
-from api.tasks import install_task, update_task
+from api.tasks import install_task, reset_task_status, update_task
 
 LoggingManager(loglevel=_config.LOGLEVEL)
 
@@ -45,6 +45,7 @@ def when_ready(server):
     with open(lock_file, "a+") as f:
         try:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            reset_task_status()
             __override_existing = False
             if not os.path.exists(os.path.join(_config.DB_PATH, "app.sqlite")):
                 install_task()

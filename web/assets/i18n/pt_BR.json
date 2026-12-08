@@ -4,6 +4,7 @@
     "BRAND_SUBTITLE": "Admin",
     "FEEDS": "Feeds",
     "IP_LOOKUP": "Consultar IP",
+    "SETTINGS": "Configurações",
     "LOGOUT": "Sair",
     "FOOTER_COPYRIGHT": "© 2026 ipxa · Painel Avançado de Inteligência de IP",
     "FOOTER_TAG": "Sobre"
@@ -17,12 +18,18 @@
     "REPOSITORY_LABEL": "Repositório",
     "REPOSITORY_CTA": "Ver no GitHub",
     "CLOSE": "Fechar",
-    "ARIA_CLOSE": "Fechar diálogo sobre",
-    "TABS": {
-      "ABOUT": "Sobre",
-      "DATA": "Importar / Exportar"
-    },
+    "ARIA_CLOSE": "Fechar diálogo sobre"
+  },
+  "SETTINGS": {
+    "TITLE": "Configurações",
+    "SUBTITLE": "Exportação e importação de dados",
+    "CLOSE": "Fechar",
+    "ARIA_CLOSE": "Fechar diálogo de configurações",
     "DATA": {
+      "UPDATE_TITLE": "Sincronizar Feeds",
+      "UPDATE_DESCRIPTION": "Baixe todos os feeds agora e reconstrua os índices de IP e GeoIP em memória.",
+      "UPDATE_BUTTON": "Atualizar Agora",
+      "UPDATE_ERROR": "Falha ao iniciar a atualização dos feeds.",
       "EXPORT_TITLE": "Exportar Feeds",
       "EXPORT_DESCRIPTION": "Baixe todos os feeds configurados em formato JSON, incluindo as credenciais abertas dos provedores.",
       "EXPORT_BUTTON": "Exportar Feeds",
@@ -34,9 +41,26 @@
       "NO_FILE": "Nenhum arquivo selecionado",
       "IMPORT_BUTTON": "Importar Feeds",
       "IMPORT_COUNT": "{{count}} feed(s) pronto(s) para importar",
-      "IMPORT_SUCCESS": "Importação concluída: {{created}} criado(s), {{updated}} atualizado(s).",
       "IMPORT_INVALID_FILE": "Arquivo JSON inválido ou formato de feeds não suportado.",
       "IMPORT_ERROR": "Falha ao importar os feeds."
+    }
+  },
+  "TASKS": {
+    "TITLE": "Operação em Andamento",
+    "SUBTITLE": "Sincronizando feeds e atualizando índices de IP",
+    "IMPORT_SUMMARY": "{{created}} criado(s), {{updated}} atualizado(s)",
+    "ARIA_CLOSE": "Fechar diálogo de operação em andamento",
+    "CLOSE": "Fechar",
+    "STATUS_ERROR": "Falha ao consultar o status da operação.",
+    "STEPS": {
+      "UPDATE": "Atualizar Feeds",
+      "WARM": "Construir Índices",
+      "DONE": "Concluído"
+    },
+    "MESSAGES": {
+      "UPDATING": "Baixando e atualizando os dados dos feeds...",
+      "WARMING": "Reconstruindo os índices de IP e GeoIP em memória...",
+      "COMPLETED": "Operação concluída com sucesso."
     }
   },
   "AUTH": {

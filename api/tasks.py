@@ -1,5 +1,6 @@
 import json
 import os
+import threading
 import traceback
 from datetime import timedelta, datetime
 import bcrypt
@@ -17,6 +18,86 @@ INTERVALS = {
     "hourly": timedelta(hours=1),
     "daily": timedelta(days=1),
 }
+
+_status_lock = threading.Lock()
+_sync_lock = threading.Lock()
+
+
+def _status_file_path() -> str:
+    return os.path.join(config.DB_PATH, "task_status.json")
+
+
+def get_task_status() -> dict:
+    """Return current background update and warm-up status."""
+    with _status_lock:
+        path = _status_file_path()
+        if not os.path.exists(path):
+            return {"updating": False, "warming": False, "running": False}
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            updating = bool(data.get("updating", False))
+            warming = bool(data.get("warming", False))
+            return {
+                "updating": updating,
+                "warming": warming,
+                "running": updating or warming,
+            }
+        except Exception:
+            return {"updating": False, "warming": False, "running": False}
+
+
+def set_task_status(updating: bool | None = None, warming: bool | None = None) -> None:
+    """Persist current update/warm-up flags atomically for cross-worker visibility."""
+    with _status_lock:
+        os.makedirs(config.DB_PATH, exist_ok=True)
+        path = _status_file_path()
+        current = {"updating": False, "warming": False}
+        if os.path.exists(path):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    current["updating"] = bool(loaded.get("updating", False))
+                    current["warming"] = bool(loaded.get("warming", False))
+            except Exception:
+                pass
+        if updating is not None:
+            current["updating"] = updating
+        if warming is not None:
+            current["warming"] = warming
+        tmp_path = f"{path}.tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(current, f)
+        os.replace(tmp_path, path)
+
+
+def reset_task_status() -> None:
+    """Clear stale task status flags on server startup."""
+    set_task_status(updating=False, warming=False)
+
+
+def trigger_update_and_warm(override_existing: bool = True) -> bool:
+    """Start feed update and index warm-up in a background thread if not already running."""
+    if not _sync_lock.acquire(blocking=False):
+        return False
+
+    set_task_status(updating=True)
+
+    def _worker() -> None:
+        from api.controllers.ip_controller import warm_indexes
+
+        try:
+            update_task(override_existing=override_existing)
+            warm_indexes()
+        except Exception as exc:
+            logger.error(f"Background update/warm failed: {exc}")
+            set_task_status(updating=False, warming=False)
+        finally:
+            _sync_lock.release()
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return True
 
 
 def __should_update(feed):
@@ -93,7 +174,15 @@ def update_task(override_existing=False):
     Args:
         override_existing (bool): If True, updates all feeds regardless of their update interval.
     """
+    set_task_status(updating=True)
     logger.info(f"Update task started with override = {override_existing}")
+    try:
+        _run_update_task(override_existing)
+    finally:
+        set_task_status(updating=False)
+
+
+def _run_update_task(override_existing=False):
     with UserDao() as dao:
         secure_password = bcrypt.hashpw(
             config.ADMIN_PASSWORD.encode("utf-8"), bcrypt.gensalt()

@@ -1,4 +1,5 @@
 import sqlite3
+import threading
 from flask import Blueprint, request, Response
 import config
 from api.middleware.controllers.base_controller import (
@@ -19,7 +20,33 @@ from api.tools.feed_tool import (
     update_maxmind,
 )
 
+from api.controllers.ip_controller import warm_indexes
+from api.tasks import set_task_status, trigger_update_and_warm
+
 routes = Blueprint("feed", __name__)
+
+
+def _trigger_single_feed_sync_and_warm(feed: dict) -> None:
+    """Run single-feed sync followed by index warm-up in a background thread."""
+    set_task_status(updating=True)
+
+    def _worker() -> None:
+        try:
+            _sync_feed(feed)
+        except Exception as exc:
+            logger.error(
+                f"Feed sync failed for {feed.get('name') or feed.get('slug')}: {exc}"
+            )
+        finally:
+            set_task_status(updating=False)
+
+        try:
+            warm_indexes()
+        except Exception as exc:
+            logger.error(f"Index warm-up failed after feed sync: {exc}")
+            set_task_status(warming=False)
+
+    threading.Thread(target=_worker, daemon=True).start()
 
 
 def _sync_feed(feed: dict) -> None:
@@ -131,6 +158,7 @@ def import_feeds() -> Response:
     logger.info(
         f"Feed import completed: created={created}, updated={updated}, total={created + updated}."
     )
+    trigger_update_and_warm(override_existing=True)
     return response_data(
         {"created": created, "updated": updated, "total": created + updated}
     )
@@ -209,10 +237,7 @@ def save() -> Response:
     try:
         with FeedDao(auto_commit=True) as dao:
             if dao.persist(feed):
-                try:
-                    _sync_feed(feed)
-                except Exception as sync_err:
-                    return response_error(f"Feed created, but sync failed: {sync_err}")
+                _trigger_single_feed_sync_and_warm(feed)
                 return response_ok("Record created")
     except sqlite3.IntegrityError as e:
         if "UNIQUE constraint failed: feed.slug" in str(e):
@@ -243,10 +268,7 @@ def update(id: int) -> Response:
     try:
         with FeedDao(auto_commit=True) as dao:
             dao.update_by_id(id, feed)
-        try:
-            _sync_feed(feed)
-        except Exception as sync_err:
-            return response_error(f"Feed updated, but sync failed: {sync_err}")
+        _trigger_single_feed_sync_and_warm(feed)
         return response_ok("Record updated")
     except sqlite3.IntegrityError as e:
         if "UNIQUE constraint failed: feed.slug" in str(e):

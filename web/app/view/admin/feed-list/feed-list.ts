@@ -18,6 +18,7 @@ import { DefaultPageMeta, PageMeta } from 'app/models/shared';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { NotificationService } from 'app/services/notification.service';
 import { ConfirmDialogComponent } from 'app/components/confirm-dialog/confirm-dialog.component';
+import { TaskProgressDialogComponent } from 'app/components/task-progress-dialog/task-progress-dialog.component';
 
 @Component({
   selector: 'app-feed-list',
@@ -119,8 +120,17 @@ export class FeedListComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe(saved => {
       if (saved) {
-        this.updateGridTable();
-        this.loadStats();
+        const progressRef = this.dialog.open(TaskProgressDialogComponent, {
+          width: '480px',
+          maxWidth: '92vw',
+          disableClose: true,
+          panelClass: 'custom-dialog-container',
+          autoFocus: false
+        });
+        progressRef.afterClosed().subscribe(() => {
+          this.updateGridTable();
+          this.loadStats();
+        });
       }
     });
   }

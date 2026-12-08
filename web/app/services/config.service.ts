@@ -11,6 +11,12 @@ export interface ConfigStats {
   geoip_entries: number;
 }
 
+export interface TaskStatus {
+  updating: boolean;
+  warming: boolean;
+  running: boolean;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -22,5 +28,13 @@ export class ConfigService {
 
   getStats(): Observable<ConfigStats> {
     return this.httpClient.get<ConfigStats>(`${this.apiUrl}/api/config/stats`);
+  }
+
+  getTaskStatus(): Observable<TaskStatus> {
+    return this.httpClient.get<TaskStatus>(`${this.apiUrl}/api/config/tasks/status`);
+  }
+
+  triggerUpdate(): Observable<{ started: boolean }> {
+    return this.httpClient.post<{ started: boolean }>(`${this.apiUrl}/api/config/tasks/update`, {});
   }
 }

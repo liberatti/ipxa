@@ -11,7 +11,6 @@ from api.middleware.logging_manager import logger, LoggingManager
 from api.middleware.jwt_manager import JWTManager
 
 from api.routes import register as register_api_routes
-from api.controllers.ip_controller import wait_for_indexes
 
 config.init(
     {
@@ -38,12 +37,6 @@ api = Api(app)
 bp = Blueprint("gw", __name__, template_folder="templates")
 register_api_routes(app, bp)
 app.register_blueprint(bp)
-
-
-@app.before_request
-def _wait_for_warm_indexes():
-    """Hold incoming user requests until warm-up index construction finishes."""
-    wait_for_indexes()
 
 
 @app.errorhandler(404)

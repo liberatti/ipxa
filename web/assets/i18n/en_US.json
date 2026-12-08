@@ -4,6 +4,7 @@
     "BRAND_SUBTITLE": "Admin",
     "FEEDS": "Feeds",
     "IP_LOOKUP": "IP Lookup",
+    "SETTINGS": "Settings",
     "LOGOUT": "Logout",
     "FOOTER_COPYRIGHT": "© 2026 ipxa · Advanced IP Intelligence Dashboard",
     "FOOTER_TAG": "About"
@@ -17,12 +18,18 @@
     "REPOSITORY_LABEL": "Repository",
     "REPOSITORY_CTA": "View on GitHub",
     "CLOSE": "Close",
-    "ARIA_CLOSE": "Close about dialog",
-    "TABS": {
-      "ABOUT": "About",
-      "DATA": "Import / Export"
-    },
+    "ARIA_CLOSE": "Close about dialog"
+  },
+  "SETTINGS": {
+    "TITLE": "Settings",
+    "SUBTITLE": "Data export and import",
+    "CLOSE": "Close",
+    "ARIA_CLOSE": "Close settings dialog",
     "DATA": {
+      "UPDATE_TITLE": "Synchronize Feeds",
+      "UPDATE_DESCRIPTION": "Download all feeds now and rebuild in-memory IP and GeoIP indexes.",
+      "UPDATE_BUTTON": "Update Now",
+      "UPDATE_ERROR": "Failed to start feed update.",
       "EXPORT_TITLE": "Export Feeds",
       "EXPORT_DESCRIPTION": "Download all configured feeds in JSON format, including open provider credentials.",
       "EXPORT_BUTTON": "Export Feeds",
@@ -34,9 +41,26 @@
       "NO_FILE": "No file selected",
       "IMPORT_BUTTON": "Import Feeds",
       "IMPORT_COUNT": "{{count}} feed(s) ready to import",
-      "IMPORT_SUCCESS": "Import completed: {{created}} created, {{updated}} updated.",
       "IMPORT_INVALID_FILE": "Invalid JSON file or unsupported feed format.",
       "IMPORT_ERROR": "Failed to import feeds."
+    }
+  },
+  "TASKS": {
+    "TITLE": "Operation in Progress",
+    "SUBTITLE": "Synchronizing feeds and updating IP indexes",
+    "IMPORT_SUMMARY": "{{created}} created, {{updated}} updated",
+    "ARIA_CLOSE": "Close operation progress dialog",
+    "CLOSE": "Close",
+    "STATUS_ERROR": "Failed to check operation status.",
+    "STEPS": {
+      "UPDATE": "Update Feeds",
+      "WARM": "Build Indexes",
+      "DONE": "Completed"
+    },
+    "MESSAGES": {
+      "UPDATING": "Downloading and updating feed data...",
+      "WARMING": "Rebuilding in-memory IP and GeoIP indexes...",
+      "COMPLETED": "Operation completed successfully."
     }
   },
   "AUTH": {
