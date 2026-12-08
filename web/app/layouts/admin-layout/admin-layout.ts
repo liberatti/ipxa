@@ -10,6 +10,7 @@ import { OAuthService } from '../../services/oauth.service';
 import { LocalStorageService } from '../../services/localstorage.service';
 import { Router } from '@angular/router';
 import { IpInputComponent } from '../../components/ip-input/ip-input.component';
+import { AboutDialogComponent } from '../../components/about-dialog/about-dialog.component';
 import { environment } from 'environments/environment';
 
 @Component({
@@ -31,7 +32,6 @@ import { environment } from 'environments/environment';
 })
 export class AdminLayoutComponent {
   @ViewChild('ipLookupDialog') ipLookupDialog!: TemplateRef<any>;
-  @ViewChild('aboutDialog') aboutDialog!: TemplateRef<any>;
   readonly version = environment.version;
   private dialogRef?: MatDialogRef<any>;
 
@@ -52,7 +52,7 @@ export class AdminLayoutComponent {
   }
 
   openAboutDialog() {
-    this.dialog.open(this.aboutDialog, {
+    this.dialog.open(AboutDialogComponent, {
       width: '520px',
       maxWidth: '92vw',
       panelClass: 'custom-dialog-container',

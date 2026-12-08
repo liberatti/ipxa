@@ -1,6 +1,8 @@
 import os
 import sqlite3
 import threading
+import time
+from typing import Optional
 
 from api.middleware.controllers.base_controller import response_data, has_any_authority
 from api.middleware.logging_manager import logger
@@ -17,6 +19,8 @@ routes = Blueprint("ip", __name__)
 _thread_local = threading.local()
 _mmdb_lock = threading.Lock()
 _mmdb_readers: dict[str, tuple[float, database.Reader]] = {}
+_indexes_ready = threading.Event()
+_warming_in_progress = False
 
 
 def _get_thread_conn() -> sqlite3.Connection:
@@ -64,8 +68,20 @@ def _get_mmdb_reader(db_name: str):
         return reader
 
 
+def wait_for_indexes(timeout: Optional[float] = None) -> bool:
+    """Block incoming requests while warm-up index construction is in progress."""
+    if not _warming_in_progress or _indexes_ready.is_set():
+        return True
+    return _indexes_ready.wait(timeout=timeout)
+
+
 def warm_indexes() -> None:
     """Preload MaxMind readers and PyTricia indexes using a temporary connection."""
+    global _warming_in_progress
+    _warming_in_progress = True
+    _indexes_ready.clear()
+    start_time = time.monotonic()
+    logger.info("Starting IP index warm-up...")
     for db_name in ["ASN", "City"]:
         _get_mmdb_reader(db_name)
     conn = None
@@ -81,6 +97,10 @@ def warm_indexes() -> None:
     finally:
         if conn is not None:
             conn.close()
+        _indexes_ready.set()
+        _warming_in_progress = False
+        elapsed = time.monotonic() - start_time
+        logger.info(f"IP index warm-up completed in {elapsed:.2f}s.")
 
 
 def _fill_org(info: dict) -> dict:
@@ -173,8 +193,7 @@ def _fill_geo(info: dict) -> dict:
             }
         )
 
-        for field in ["source", "idx_s", "idx_e"]:
-            geoip.pop(field, None)
+        geoip.pop("source", None)
 
         enrich_country(geoip)
     info.update({"location": geoip})
@@ -216,8 +235,6 @@ def _build_ip_info(ip: str) -> dict:
         pass
 
     net_info = NetworkTool.extract_network_info(ip, prefix=32)
-    net_info.pop("idx_s", None)
-    net_info.pop("idx_e", None)
     ipd.update(net_info)
 
     return {

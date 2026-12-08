@@ -171,8 +171,6 @@ class NetworkTool:
         i.update({
             "network": str(rede.network_address),
             "broadcast": str(rede.broadcast_address),
-            "idx_s": rede.network_address.packed,
-            "idx_e": rede.broadcast_address.packed
         })
         return i
 

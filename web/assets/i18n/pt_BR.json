@@ -17,7 +17,27 @@
     "REPOSITORY_LABEL": "Repositório",
     "REPOSITORY_CTA": "Ver no GitHub",
     "CLOSE": "Fechar",
-    "ARIA_CLOSE": "Fechar diálogo sobre"
+    "ARIA_CLOSE": "Fechar diálogo sobre",
+    "TABS": {
+      "ABOUT": "Sobre",
+      "DATA": "Importar / Exportar"
+    },
+    "DATA": {
+      "EXPORT_TITLE": "Exportar Feeds",
+      "EXPORT_DESCRIPTION": "Baixe todos os feeds configurados em formato JSON, incluindo as credenciais abertas dos provedores.",
+      "EXPORT_BUTTON": "Exportar Feeds",
+      "EXPORT_SUCCESS": "Feeds exportados com sucesso.",
+      "EXPORT_ERROR": "Falha ao exportar os feeds.",
+      "IMPORT_TITLE": "Importar Feeds",
+      "IMPORT_DESCRIPTION": "Selecione um arquivo JSON exportado do IPXA para criar ou atualizar feeds e suas credenciais.",
+      "SELECT_FILE": "Escolher Arquivo JSON",
+      "NO_FILE": "Nenhum arquivo selecionado",
+      "IMPORT_BUTTON": "Importar Feeds",
+      "IMPORT_COUNT": "{{count}} feed(s) pronto(s) para importar",
+      "IMPORT_SUCCESS": "Importação concluída: {{created}} criado(s), {{updated}} atualizado(s).",
+      "IMPORT_INVALID_FILE": "Arquivo JSON inválido ou formato de feeds não suportado.",
+      "IMPORT_ERROR": "Falha ao importar os feeds."
+    }
   },
   "AUTH": {
     "LOGIN": {

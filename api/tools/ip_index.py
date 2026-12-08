@@ -1,9 +1,14 @@
+import gc
 import ipaddress
 import sqlite3
+import sys
 import threading
+import time
 from typing import Any, Dict, List, Optional, Tuple
 
 import pytricia
+
+from api.middleware.logging_manager import logger
 
 
 def _walk_radix(tree: pytricia.PyTricia, ip_str: str) -> List[Any]:
@@ -50,11 +55,31 @@ class _BaseRadixIndex:
                 self._data_version = cur_ver
                 return
 
-            v4, v6 = self._build_trees(conn)
+            logger.info(f"Building {self.table_name} radix index...")
+            start_time = time.monotonic()
+            # Release previous trees before building replacements to avoid 2x peak memory.
+            if self._v4 is not None or self._v6 is not None:
+                self._v4 = None
+                self._v6 = None
+                gc.collect()
+
+            prev_row_factory = conn.row_factory
+            conn.row_factory = None
+            try:
+                v4, v6 = self._build_trees(conn)
+            finally:
+                conn.row_factory = prev_row_factory
+
             self._v4 = v4
             self._v6 = v6
             self._table_sig = table_sig
             self._data_version = cur_ver
+            gc.collect()
+            elapsed = time.monotonic() - start_time
+            logger.info(
+                f"Built {self.table_name} radix index "
+                f"(v4={len(v4)}, v6={len(v6)}) in {elapsed:.2f}s"
+            )
 
     def _build_trees(
         self, conn: sqlite3.Connection
@@ -67,29 +92,46 @@ class _BaseRadixIndex:
 
 
 class RBLRadixIndex(_BaseRadixIndex):
-    """In-memory PyTricia index for RBL reputation and bypass feeds."""
+    """Low-memory PyTricia index storing bitmask ints mapped to a feed catalog."""
 
     table_name = "rbl"
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._catalog: Tuple[Tuple[Any, Any, Any], ...] = ()
 
     def _build_trees(
         self, conn: sqlite3.Connection
     ) -> Tuple[pytricia.PyTricia, pytricia.PyTricia]:
         v4 = pytricia.PyTricia(32)
         v6 = pytricia.PyTricia(128)
+        catalog: List[Tuple[Any, Any, Any]] = []
+        catalog_map: Dict[Tuple[Any, Any, Any], int] = {}
+
         rows = conn.execute(
             "SELECT network, prefix, version, feed, feed_type, risk_score FROM rbl"
         )
         for network, prefix, version, feed, feed_type, risk_score in rows:
             if not network or prefix is None:
                 continue
+            key = (
+                sys.intern(feed) if isinstance(feed, str) else feed,
+                sys.intern(feed_type) if isinstance(feed_type, str) else feed_type,
+                risk_score,
+            )
+            idx = catalog_map.get(key)
+            if idx is None:
+                idx = len(catalog)
+                catalog_map[key] = idx
+                catalog.append(key)
+
             cidr = f"{network}/{prefix}"
             tree = v4 if version == 4 else v6
-            entry = (feed, feed_type, risk_score)
+            bit = 1 << idx
             existing = tree.get(cidr)
-            if existing is None:
-                tree[cidr] = [entry]
-            else:
-                existing.append(entry)
+            tree[cidr] = bit if existing is None else (existing | bit)
+
+        self._catalog = tuple(catalog)
         return v4, v6
 
     def lookup(self, conn: sqlite3.Connection, ip_str: str) -> List[Dict[str, Any]]:
@@ -98,9 +140,13 @@ class RBLRadixIndex(_BaseRadixIndex):
         tree = self._select_tree(ip_str)
         if tree is None:
             return []
+        catalog = self._catalog
         results: List[Dict[str, Any]] = []
-        for bucket in _walk_radix(tree, ip_str):
-            for feed, feed_type, risk_score in bucket:
+        for mask in _walk_radix(tree, ip_str):
+            while mask:
+                lsb = mask & -mask
+                idx = lsb.bit_length() - 1
+                feed, feed_type, risk_score = catalog[idx]
                 results.append(
                     {
                         "feed": feed,
@@ -108,6 +154,7 @@ class RBLRadixIndex(_BaseRadixIndex):
                         "risk_score": risk_score,
                     }
                 )
+                mask ^= lsb
         return results
 
 

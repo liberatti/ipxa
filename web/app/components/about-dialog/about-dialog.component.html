@@ -1,0 +1,103 @@
+<div class="about-modal">
+  <div class="about-modal-header">
+    <div class="modal-title-group">
+      <img src="assets/logo.png" [alt]="'NAVBAR.BRAND' | translate" class="about-logo">
+      <div>
+        <h3 class="modal-title" translate="ABOUT.TITLE"></h3>
+        <p class="modal-subtitle" translate="ABOUT.SUBTITLE"></p>
+      </div>
+    </div>
+    <button mat-icon-button mat-dialog-close class="modal-close-btn"
+      [attr.aria-label]="'ABOUT.ARIA_CLOSE' | translate">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <mat-tab-group animationDuration="150ms" class="about-tabs">
+    <mat-tab [label]="'ABOUT.TABS.ABOUT' | translate">
+      <div class="about-tab-content">
+        <p class="about-description" translate="ABOUT.DESCRIPTION"></p>
+
+        <div class="about-meta">
+          <div class="about-meta-row">
+            <span class="about-meta-label" translate="ABOUT.LICENSE_LABEL"></span>
+            <span class="about-meta-value" translate="ABOUT.LICENSE_VALUE"></span>
+          </div>
+          <div class="about-meta-row">
+            <span class="about-meta-label" translate="ABOUT.REPOSITORY_LABEL"></span>
+            <a href="https://github.com/liberatti/ipxa" target="_blank" rel="noopener noreferrer" class="about-repo-link">
+              <span>https://github.com/liberatti/ipxa</span>
+              <mat-icon>open_in_new</mat-icon>
+            </a>
+          </div>
+        </div>
+      </div>
+    </mat-tab>
+
+    <mat-tab [label]="'ABOUT.TABS.DATA' | translate">
+      <div class="about-tab-content">
+        @if (exporting || importing) {
+          <mat-progress-bar mode="indeterminate" class="data-progress"></mat-progress-bar>
+        }
+
+        <div class="data-section">
+          <div class="data-section-header">
+            <h4 class="data-section-title" translate="ABOUT.DATA.EXPORT_TITLE"></h4>
+            <p class="data-section-desc" translate="ABOUT.DATA.EXPORT_DESCRIPTION"></p>
+          </div>
+          <div class="data-section-actions">
+            <button mat-flat-button color="primary" type="button" (click)="exportFeeds()" [disabled]="exporting || importing">
+              <mat-icon>download</mat-icon>
+              <span translate="ABOUT.DATA.EXPORT_BUTTON"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="data-section">
+          <div class="data-section-header">
+            <h4 class="data-section-title" translate="ABOUT.DATA.IMPORT_TITLE"></h4>
+            <p class="data-section-desc" translate="ABOUT.DATA.IMPORT_DESCRIPTION"></p>
+          </div>
+          <div class="import-picker">
+            <input #fileInput type="file" accept=".json,application/json" hidden (change)="onFileSelected($event)">
+            <button mat-stroked-button type="button" (click)="fileInput.click()" [disabled]="exporting || importing">
+              <mat-icon>upload_file</mat-icon>
+              <span translate="ABOUT.DATA.SELECT_FILE"></span>
+            </button>
+            <span class="import-filename">
+              {{ selectedFileName || ('ABOUT.DATA.NO_FILE' | translate) }}
+            </span>
+          </div>
+          <div class="data-section-actions">
+            @if (pendingFeeds) {
+              <span class="import-count">
+                {{ 'ABOUT.DATA.IMPORT_COUNT' | translate:{ count: pendingFeeds.length } }}
+              </span>
+            }
+            <button mat-flat-button color="primary" type="button" (click)="importFeeds()"
+              [disabled]="!pendingFeeds || importing || exporting">
+              <mat-icon>publish</mat-icon>
+              <span translate="ABOUT.DATA.IMPORT_BUTTON"></span>
+            </button>
+          </div>
+        </div>
+
+        @if (statusMessage) {
+          <div class="data-status" [class.data-status-error]="statusError" role="status">
+            <mat-icon>{{ statusError ? 'error_outline' : 'check_circle_outline' }}</mat-icon>
+            <span>{{ statusMessage }}</span>
+          </div>
+        }
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+
+  <div class="about-modal-actions">
+    <a mat-stroked-button href="https://github.com/liberatti/ipxa" target="_blank" rel="noopener noreferrer"
+      class="about-github-btn">
+      <mat-icon>code</mat-icon>
+      <span translate="ABOUT.REPOSITORY_CTA"></span>
+    </a>
+    <button mat-button mat-dialog-close translate="ABOUT.CLOSE"></button>
+  </div>
+</div>
