@@ -16,7 +16,7 @@ import { FeedService } from 'app/services/feed.service';
 import { NotificationService } from 'app/services/notification.service';
 
 @Component({
-  selector: 'app-feed-form',
+  selector: 'app-feed-form-dialog',
   standalone: true,
   imports: [
     CommonModule,
@@ -33,10 +33,10 @@ import { NotificationService } from 'app/services/notification.service';
     TranslatePipe,
     TranslateDirective
   ],
-  templateUrl: './feed-form.html',
-  styleUrls: ['./feed-form.css']
+  templateUrl: './feed-form-dialog.component.html',
+  styleUrls: ['./feed-form-dialog.component.css']
 })
-export class FeedFormComponent implements OnInit {
+export class FeedFormDialogComponent implements OnInit {
   form: FormGroup;
   formats = ['embedded', 'cdir_text', 'cdir_gz', 'custom'];
   types = ['reputation', 'bypass', 'geo'];
@@ -63,7 +63,7 @@ export class FeedFormComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
-    private dialogRef: MatDialogRef<FeedFormComponent>,
+    private dialogRef: MatDialogRef<FeedFormDialogComponent>,
     private feedService: FeedService,
     private notificationService: NotificationService,
     private translate: TranslateService,

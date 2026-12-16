@@ -19,8 +19,8 @@ import {
 } from '@angular/forms';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { TranslatePipe, TranslateDirective } from '@ngx-translate/core';
-import { IpInfoService } from '../../services/ip.service';
-import { IpDetailsDialogComponent } from '../ip-details-dialog/ip-details-dialog.component';
+import { IpInfoService } from 'app/services/ip-info.service';
+import { IpDetailsDialogComponent } from 'app/shared/components/ip-details-dialog/ip-details-dialog.component';
 
 export function ipValidator(control: AbstractControl): ValidationErrors | null {
   const value: string = control.value?.trim() || '';

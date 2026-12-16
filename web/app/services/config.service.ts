@@ -1,7 +1,7 @@
 import { Injectable, Inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { REST_API_URL } from '../app.config';
+import { REST_API_URL } from 'app/app.tokens';
 
 export interface ConfigStats {
   cache_size: number;

@@ -1,7 +1,7 @@
 import { Injectable, Injector } from '@angular/core';
 import { Observable } from 'rxjs';
 import { APIService } from './api.service';
-import { Feed } from '../models/feed';
+import { Feed } from 'app/models/feed';
 
 @Injectable({
   providedIn: 'root'

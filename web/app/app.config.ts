@@ -1,7 +1,7 @@
-import { ApplicationConfig, provideZoneChangeDetection, InjectionToken, provideAppInitializer, inject } from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection, provideAppInitializer, inject } from '@angular/core';
 import { APP_BASE_HREF } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
-import { OAuthService } from './services/oauth.service';
+import { OAuthService } from 'app/services/oauth.service';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { environment } from 'environments/environment';
@@ -11,10 +11,10 @@ import { MatPaginatorIntl } from '@angular/material/paginator';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { JwtInterceptor } from './interceptors/jwt.interceptor';
-import { CustomMatPaginatorIntl } from './services/custom-paginator-intl';
+import { CustomMatPaginatorIntl } from 'app/services/custom-paginator-intl.service';
 
-export const REST_API_URL = new InjectionToken<string>('REST_API_URL');
-export const API_DATA_FORMAT = new InjectionToken<string>('API_DATA_FORMAT');
+import { REST_API_URL, API_DATA_FORMAT } from './app.tokens';
+export { REST_API_URL, API_DATA_FORMAT } from './app.tokens';
 
 export const appConfig: ApplicationConfig = {
   providers: [

@@ -4,26 +4,9 @@ import {catchError, map, Observable, of, tap} from 'rxjs';
 import {HttpParams} from '@angular/common/http';
 import {Router} from '@angular/router';
 import {jwtDecode} from 'jwt-decode';
-import {LocalStorageService} from './localstorage.service';
-import {OIDCToken} from '../models/oauth';
-import {User} from '../models/user';
-
-@Injectable({
-    providedIn: 'root'
-})
-export class UserService extends APIService<User, string> {
-
-    constructor(
-        protected override injector: Injector
-    ) {
-        super(injector, 'user')
-    }
-
-    updateAccount(_id: string, data: User): Observable<OIDCToken> {
-        return this.httpClient.put<OIDCToken>(this.END_POINT + `/${_id}/account`, data);
-    }
-}
-
+import {LocalStorageService} from 'app/services/local-storage.service';
+import {OIDCToken} from 'app/models/oauth';
+import {User} from 'app/models/user';
 
 @Injectable({
     providedIn: 'root'

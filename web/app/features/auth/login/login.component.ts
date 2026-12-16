@@ -14,7 +14,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe, TranslateDirective, TranslateService } from '@ngx-translate/core';
 import { OAuthService } from 'app/services/oauth.service';
 import { HttpClient } from '@angular/common/http';
-import { REST_API_URL } from 'app/app.config';
+import { REST_API_URL } from 'app/app.tokens';
 import { environment } from 'environments/environment';
 
 @Component({
@@ -36,8 +36,8 @@ import { environment } from 'environments/environment';
     TranslatePipe,
     TranslateDirective
   ],
-  templateUrl: './login.html',
-  styleUrls: ['./login.css']
+  templateUrl: './login.component.html',
+  styleUrls: ['./login.component.css']
 })
 export class LoginComponent {
   form: FormGroup;

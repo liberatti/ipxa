@@ -10,15 +10,15 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateDirective, TranslateService } from '@ngx-translate/core';
-import { FeedService } from '../../../services/feed.service';
-import { ConfigService, ConfigStats } from '../../../services/config.service';
-import { Feed } from '../../../models/feed';
-import { FeedFormComponent } from '../feed-form/feed-form';
+import { FeedService } from 'app/services/feed.service';
+import { ConfigService, ConfigStats } from 'app/services/config.service';
+import { Feed } from 'app/models/feed';
+import { FeedFormDialogComponent } from 'app/features/feeds/dialogs/feed-form-dialog/feed-form-dialog.component';
 import { DefaultPageMeta, PageMeta } from 'app/models/shared';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { NotificationService } from 'app/services/notification.service';
-import { ConfirmDialogComponent } from 'app/components/confirm-dialog/confirm-dialog.component';
-import { TaskProgressDialogComponent } from 'app/components/task-progress-dialog/task-progress-dialog.component';
+import { ConfirmDialogComponent } from 'app/shared/components/confirm-dialog/confirm-dialog.component';
+import { TaskProgressDialogComponent } from 'app/shared/components/task-progress-dialog/task-progress-dialog.component';
 
 @Component({
   selector: 'app-feed-list',
@@ -36,8 +36,8 @@ import { TaskProgressDialogComponent } from 'app/components/task-progress-dialog
     TranslatePipe,
     TranslateDirective
   ],
-  templateUrl: './feed-list.html',
-  styleUrls: ['./feed-list.css']
+  templateUrl: './feed-list.component.html',
+  styleUrls: ['./feed-list.component.css']
 })
 export class FeedListComponent implements OnInit {
   feedDC: string[] = ['name', 'provider', 'type', 'format', 'risk_score', 'updated_on', 'actions'];
@@ -111,7 +111,7 @@ export class FeedListComponent implements OnInit {
   }
 
   openForm(feed?: Feed) {
-    const dialogRef = this.dialog.open(FeedFormComponent, {
+    const dialogRef = this.dialog.open(FeedFormDialogComponent, {
       data: feed || null,
       width: this.isMobile() ? '95vw' : '640px',
       maxWidth: '95vw',

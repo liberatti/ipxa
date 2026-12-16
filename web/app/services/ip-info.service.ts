@@ -1,6 +1,6 @@
 import { Injectable, Injector } from "@angular/core";
 import { APIService } from "./api.service";
-import { IpInfo } from "../models/ipinfo";
+import { IpInfo } from "app/models/ipinfo";
 
 @Injectable({
     providedIn: 'root'

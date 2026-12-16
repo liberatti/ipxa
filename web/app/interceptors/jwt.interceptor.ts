@@ -3,10 +3,10 @@ import {BehaviorSubject, catchError, filter, finalize, Observable, switchMap, ta
 import {inject, NgZone} from '@angular/core';
 import {Router} from '@angular/router';
 
-import {APIErrorResponse} from '../models/shared';
-import {OIDCToken} from '../models/oauth';
-import {OAuthService} from '../services/oauth.service';
-import {NotificationService} from "../services/notification.service";
+import {APIErrorResponse} from 'app/models/shared';
+import {OIDCToken} from 'app/models/oauth';
+import {OAuthService} from 'app/services/oauth.service';
+import {NotificationService} from "app/services/notification.service";
 
 let isRefreshing = false;
 const refreshTokenSubject = new BehaviorSubject<string | null>(null);

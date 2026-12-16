@@ -5,11 +5,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe, TranslateDirective, TranslateService } from '@ngx-translate/core';
-import { FeedService } from '../../services/feed.service';
-import { ConfigService } from '../../services/config.service';
-import { NotificationService } from '../../services/notification.service';
-import { Feed } from '../../models/feed';
-import { TaskProgressDialogComponent } from '../task-progress-dialog/task-progress-dialog.component';
+import { FeedService } from 'app/services/feed.service';
+import { ConfigService } from 'app/services/config.service';
+import { NotificationService } from 'app/services/notification.service';
+import { Feed } from 'app/models/feed';
+import { TaskProgressDialogComponent } from 'app/shared/components/task-progress-dialog/task-progress-dialog.component';
 
 @Component({
   selector: 'app-settings-dialog',

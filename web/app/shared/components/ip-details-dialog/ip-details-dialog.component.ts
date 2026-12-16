@@ -4,7 +4,7 @@ import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/materia
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslatePipe, TranslateDirective } from '@ngx-translate/core';
-import { IpInfo } from '../../models/ipinfo';
+import { IpInfo } from 'app/models/ipinfo';
 
 @Component({
   selector: 'app-ip-details-dialog',

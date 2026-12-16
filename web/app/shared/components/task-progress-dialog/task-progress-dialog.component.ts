@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe, TranslateDirective, TranslateService } from '@ngx-translate/core';
 import { Subscription, switchMap, takeWhile, timer } from 'rxjs';
-import { ConfigService, TaskStatus } from '../../services/config.service';
+import { ConfigService, TaskStatus } from 'app/services/config.service';
 
 export interface TaskProgressDialogData {
   created?: number;

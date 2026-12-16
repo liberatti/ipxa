@@ -6,14 +6,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { TranslatePipe, TranslateDirective } from '@ngx-translate/core';
-import { OAuthService } from '../../services/oauth.service';
-import { LocalStorageService } from '../../services/localstorage.service';
+import { OAuthService } from 'app/services/oauth.service';
+import { LocalStorageService } from 'app/services/local-storage.service';
 import { Router } from '@angular/router';
-import { IpInputComponent } from '../../components/ip-input/ip-input.component';
-import { AboutDialogComponent } from '../../components/about-dialog/about-dialog.component';
-import { SettingsDialogComponent } from '../../components/settings-dialog/settings-dialog.component';
-import { TaskProgressDialogComponent } from '../../components/task-progress-dialog/task-progress-dialog.component';
-import { ConfigService } from '../../services/config.service';
+import { IpInputComponent } from 'app/shared/components/ip-input/ip-input.component';
+import { AboutDialogComponent } from 'app/shared/components/about-dialog/about-dialog.component';
+import { SettingsDialogComponent } from 'app/shared/components/settings-dialog/settings-dialog.component';
+import { TaskProgressDialogComponent } from 'app/shared/components/task-progress-dialog/task-progress-dialog.component';
+import { ConfigService } from 'app/services/config.service';
 import { environment } from 'environments/environment';
 
 @Component({
@@ -30,8 +30,8 @@ import { environment } from 'environments/environment';
     TranslateDirective,
     IpInputComponent
   ],
-  templateUrl: './admin-layout.html',
-  styleUrls: ['./admin-layout.css']
+  templateUrl: './admin-layout.component.html',
+  styleUrls: ['./admin-layout.component.css']
 })
 export class AdminLayoutComponent implements OnInit {
   @ViewChild('ipLookupDialog') ipLookupDialog!: TemplateRef<any>;
