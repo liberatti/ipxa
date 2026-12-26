@@ -5,6 +5,7 @@ import config
 from api.repository.feed_model import FeedDao
 from api.repository.geoip_model import GeoIpDao
 from api.repository.rbl_model import RBLDao
+from api.tasks import get_task_status, trigger_update_and_warm
 
 routes = Blueprint("config", __name__)
 
@@ -69,3 +70,18 @@ def get_stats() -> Response:
             "geoip_entries": geoip_entries,
         }
     )
+
+
+@routes.route("/tasks/status", methods=["GET"])
+@has_any_authority(authorities=["superuser"], _internal=True)
+def get_tasks_status() -> Response:
+    """Returns whether feed update or index warm-up tasks are currently running."""
+    return response_data(get_task_status())
+
+
+@routes.route("/tasks/update", methods=["POST"])
+@has_any_authority(authorities=["superuser"], _internal=True)
+def trigger_tasks_update() -> Response:
+    """Triggers a background feed update and index warm-up."""
+    started = trigger_update_and_warm(override_existing=True)
+    return response_data({"started": started})

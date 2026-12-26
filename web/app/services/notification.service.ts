@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MultiSnackbarComponent } from 'app/components/multi-snackbar/multi-snackbar.component';
+import { MultiSnackbarComponent } from 'app/shared/components/multi-snackbar/multi-snackbar.component';
 @Injectable({
     providedIn: 'root'
 })

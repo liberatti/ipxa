@@ -1,0 +1,58 @@
+<div class="admin-container">
+  <mat-toolbar class="admin-header">
+    <span class="brand-text">
+      <img src="assets/logo.png" [alt]="'NAVBAR.BRAND' | translate" class="brand-logo">
+      {{ 'NAVBAR.BRAND' | translate }} <small>{{ version }}</small>
+    </span>
+    <span class="spacer"></span>
+    <div class="header-right-actions">
+      <button mat-button (click)="openIpLookupDialog()" class="nav-btn ip-lookup-nav-btn">
+        <mat-icon>search</mat-icon>
+        <span translate="NAVBAR.IP_LOOKUP"></span>
+      </button>
+
+      <button mat-button (click)="openSettingsDialog()" class="nav-btn ip-lookup-nav-btn">
+        <mat-icon>settings</mat-icon>
+        <span translate="NAVBAR.SETTINGS"></span>
+      </button>
+
+      <button mat-button (click)="logout()" class="logout-btn">
+        <mat-icon>logout</mat-icon>
+        <span translate="NAVBAR.LOGOUT"></span>
+      </button>
+    </div>
+  </mat-toolbar>
+
+  <div class="admin-content">
+    <div class="page-container animate-in">
+      <router-outlet></router-outlet>
+    </div>
+    <footer class="admin-footer">
+      <span translate="NAVBAR.FOOTER_COPYRIGHT"></span>
+      <div class="spacer"></div>
+      <button type="button" class="footer-tag footer-about-btn" (click)="openAboutDialog()"
+        translate="NAVBAR.FOOTER_TAG"></button>
+    </footer>
+  </div>
+</div>
+
+<ng-template #ipLookupDialog>
+  <div class="ip-lookup-modal">
+    <div class="ip-lookup-modal-header">
+      <div class="modal-title-group">
+        <mat-icon class="modal-header-icon">travel_explore</mat-icon>
+        <div>
+          <h3 class="modal-title" translate="IP_LOOKUP.MODAL_TITLE"></h3>
+          <p class="modal-subtitle" translate="IP_LOOKUP.MODAL_SUBTITLE"></p>
+        </div>
+      </div>
+      <button mat-icon-button mat-dialog-close class="modal-close-btn"
+        [attr.aria-label]="'IP_LOOKUP.ARIA_CLOSE' | translate">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+    <div class="ip-lookup-modal-body">
+      <app-ip-input (search)="onIpSearched()"></app-ip-input>
+    </div>
+  </div>
+</ng-template>

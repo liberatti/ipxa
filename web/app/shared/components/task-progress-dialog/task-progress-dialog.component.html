@@ -1,0 +1,70 @@
+<div class="task-modal">
+  <div class="task-modal-header">
+    <div class="task-title-group">
+      <mat-icon class="task-header-icon" [class.spinning]="running">
+        {{ hasError ? 'error_outline' : (running ? 'sync' : 'check_circle') }}
+      </mat-icon>
+      <div>
+        <h3 class="task-title" translate="TASKS.TITLE"></h3>
+        <p class="task-subtitle">
+          @if (created !== undefined && updated !== undefined) {
+            {{ 'TASKS.IMPORT_SUMMARY' | translate:{ created: created, updated: updated } }}
+          } @else {
+            <span translate="TASKS.SUBTITLE"></span>
+          }
+        </p>
+      </div>
+    </div>
+    <button mat-icon-button mat-dialog-close class="task-close-btn" [disabled]="running"
+      [attr.aria-label]="'TASKS.ARIA_CLOSE' | translate">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  @if (running) {
+    <mat-progress-bar mode="indeterminate" class="task-progress-bar"></mat-progress-bar>
+  }
+
+  <div class="task-stepper" role="list">
+    <div class="step-item" [class.step-done]="updateStepState === 'done'" [class.step-active]="updateStepState === 'active'" role="listitem">
+      <div class="step-indicator">
+        <mat-icon>{{ updateStepState === 'done' ? 'check' : (updateStepState === 'active' ? 'autorenew' : 'radio_button_unchecked') }}</mat-icon>
+      </div>
+      <div class="step-label" translate="TASKS.STEPS.UPDATE"></div>
+    </div>
+
+    <div class="step-connector" [class.connector-done]="updateStepState === 'done'"></div>
+
+    <div class="step-item" [class.step-done]="warmStepState === 'done'" [class.step-active]="warmStepState === 'active'" role="listitem">
+      <div class="step-indicator">
+        <mat-icon>{{ warmStepState === 'done' ? 'check' : (warmStepState === 'active' ? 'autorenew' : 'radio_button_unchecked') }}</mat-icon>
+      </div>
+      <div class="step-label" translate="TASKS.STEPS.WARM"></div>
+    </div>
+
+    <div class="step-connector" [class.connector-done]="doneStepState === 'done'"></div>
+
+    <div class="step-item" [class.step-done]="doneStepState === 'done'" role="listitem">
+      <div class="step-indicator">
+        <mat-icon>{{ doneStepState === 'done' ? 'check' : 'radio_button_unchecked' }}</mat-icon>
+      </div>
+      <div class="step-label" translate="TASKS.STEPS.DONE"></div>
+    </div>
+  </div>
+
+  <div class="task-status-box" [class.task-status-error]="hasError" role="status">
+    @if (hasError) {
+      <span>{{ errorMessage }}</span>
+    } @else if (updating) {
+      <span translate="TASKS.MESSAGES.UPDATING"></span>
+    } @else if (warming) {
+      <span translate="TASKS.MESSAGES.WARMING"></span>
+    } @else {
+      <span translate="TASKS.MESSAGES.COMPLETED"></span>
+    }
+  </div>
+
+  <div class="task-modal-actions">
+    <button mat-flat-button color="primary" mat-dialog-close [disabled]="running" translate="TASKS.CLOSE"></button>
+  </div>
+</div>

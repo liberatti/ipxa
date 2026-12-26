@@ -1,4 +1,5 @@
 import sqlite3
+import threading
 from flask import Blueprint, request, Response
 import config
 from api.middleware.controllers.base_controller import (
@@ -8,6 +9,7 @@ from api.middleware.controllers.base_controller import (
     response_error,
 )
 from api.middleware.controllers.base_controller import has_any_authority
+from api.middleware.logging_manager import logger
 from api.repository.feed_model import FeedDao
 from api.repository.rbl_model import RBLDao
 from api.tools.feed_tool import (
@@ -18,7 +20,33 @@ from api.tools.feed_tool import (
     update_maxmind,
 )
 
+from api.controllers.ip_controller import warm_indexes
+from api.tasks import set_task_status, trigger_update_and_warm
+
 routes = Blueprint("feed", __name__)
+
+
+def _trigger_single_feed_sync_and_warm(feed: dict) -> None:
+    """Run single-feed sync followed by index warm-up in a background thread."""
+    set_task_status(updating=True)
+
+    def _worker() -> None:
+        try:
+            _sync_feed(feed)
+        except Exception as exc:
+            logger.error(
+                f"Feed sync failed for {feed.get('name') or feed.get('slug')}: {exc}"
+            )
+        finally:
+            set_task_status(updating=False)
+
+        try:
+            warm_indexes()
+        except Exception as exc:
+            logger.error(f"Index warm-up failed after feed sync: {exc}")
+            set_task_status(warming=False)
+
+    threading.Thread(target=_worker, daemon=True).start()
 
 
 def _sync_feed(feed: dict) -> None:
@@ -64,6 +92,76 @@ def get_all() -> Response:
         return response_data(
             dao.get_all_by_type(types=types, pagination=get_pagination(), name=name)
         )
+
+
+@routes.route("/export", methods=["GET"])
+@has_any_authority(authorities=["superuser"], _internal=True)
+def export_feeds() -> Response:
+    """Exports all configured feeds as JSON, including open credentials."""
+    strip_fields = {"_id", "credentials_configured", "updated_on"}
+    with FeedDao() as dao:
+        feeds = dao.get_all().get("data", [])
+    exported = [
+        {k: v for k, v in feed.items() if k not in strip_fields}
+        for feed in feeds
+    ]
+    logger.info(f"Exported {len(exported)} feed(s).")
+    return response_data({"feeds": exported})
+
+
+@routes.route("/import", methods=["POST"])
+@has_any_authority(authorities=["superuser"], _internal=True)
+def import_feeds() -> Response:
+    """Imports feeds from JSON, creating new entries or updating existing ones by slug/name."""
+    payload = request.get_json(silent=True)
+    if isinstance(payload, dict):
+        feeds = payload.get("feeds")
+    elif isinstance(payload, list):
+        feeds = payload
+    else:
+        feeds = None
+
+    if not isinstance(feeds, list) or len(feeds) == 0:
+        return response_error("Invalid import payload: expected a non-empty list of feeds.")
+
+    strip_fields = {"_id", "credentials_configured", "updated_on"}
+    created = 0
+    updated = 0
+    logger.info(f"Starting import of {len(feeds)} feed(s).")
+
+    try:
+        with FeedDao(auto_commit=True) as dao:
+            for item in feeds:
+                if not isinstance(item, dict):
+                    return response_error("Invalid feed entry in import payload.")
+                slug = item.get("slug")
+                name = item.get("name")
+                if not slug and not name:
+                    return response_error("Each feed entry must include a name or slug.")
+
+                clean_item = {k: v for k, v in item.items() if k not in strip_fields}
+                existing = (dao.get_by_name(slug) if slug else None) or (
+                    dao.get_by_name(name) if name else None
+                )
+                if existing:
+                    dao.update_by_id(existing["_id"], clean_item)
+                    updated += 1
+                    logger.info(f"Feed updated during import: {name or slug}")
+                else:
+                    dao.persist(clean_item)
+                    created += 1
+                    logger.info(f"Feed created during import: {name or slug}")
+    except Exception as e:
+        logger.error(f"Failed to import feeds: {e}")
+        return response_error(f"Failed to import feeds: {e}")
+
+    logger.info(
+        f"Feed import completed: created={created}, updated={updated}, total={created + updated}."
+    )
+    trigger_update_and_warm(override_existing=True)
+    return response_data(
+        {"created": created, "updated": updated, "total": created + updated}
+    )
 
 
 @routes.route("/<string:name>", methods=["GET"])
@@ -139,10 +237,7 @@ def save() -> Response:
     try:
         with FeedDao(auto_commit=True) as dao:
             if dao.persist(feed):
-                try:
-                    _sync_feed(feed)
-                except Exception as sync_err:
-                    return response_error(f"Feed created, but sync failed: {sync_err}")
+                _trigger_single_feed_sync_and_warm(feed)
                 return response_ok("Record created")
     except sqlite3.IntegrityError as e:
         if "UNIQUE constraint failed: feed.slug" in str(e):
@@ -173,10 +268,7 @@ def update(id: int) -> Response:
     try:
         with FeedDao(auto_commit=True) as dao:
             dao.update_by_id(id, feed)
-        try:
-            _sync_feed(feed)
-        except Exception as sync_err:
-            return response_error(f"Feed updated, but sync failed: {sync_err}")
+        _trigger_single_feed_sync_and_warm(feed)
         return response_ok("Record updated")
     except sqlite3.IntegrityError as e:
         if "UNIQUE constraint failed: feed.slug" in str(e):

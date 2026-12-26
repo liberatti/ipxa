@@ -1,11 +1,7 @@
-import ipaddress
-from typing import Dict, Any, Optional
-
 from api.middleware.logging_manager import logger
 from api.middleware.repository.sqlite3_dao import SQLite3DAO
 
 import config
-from api.tools.network_tool import NetworkTool
 
 
 class GeoIpDao(SQLite3DAO):
@@ -28,8 +24,6 @@ class GeoIpDao(SQLite3DAO):
                 source TEXT,
                 network TEXT,
                 broadcast TEXT,
-                idx_s BLOB,
-                idx_e BLOB,
                 version INTEGER,
                 prefix INTEGER,
                 geo_score INTEGER
@@ -39,9 +33,7 @@ class GeoIpDao(SQLite3DAO):
         self.ddl(
             f"CREATE INDEX IF NOT EXISTS idx_geoip_source ON {self.table_name} (source);"
         )
-        self.ddl(
-            f"CREATE INDEX IF NOT EXISTS idx_geoip_version_idx ON {self.table_name} (version, idx_s, idx_e);"
-        )
+        self.ddl(f"DROP INDEX IF EXISTS idx_geoip_version_idx;")
 
     def delete_by_source(self, source: str) -> None:
         """
@@ -55,32 +47,4 @@ class GeoIpDao(SQLite3DAO):
             return self._query(query, params=(source,), fetch=True)
         except Exception as e:
             logger.error(f"Error deleting GeoIP data for source {source}: {str(e)}")
-            raise
-
-    def find_by_ip(self, ip_str: str) -> Optional[Dict[str, Any]]:
-        """
-        Finds GeoIP information for a given IP address.
-
-        Args:
-            ip_str (str): The IP address string to search for.
-
-        Returns:
-            Optional[Dict[str, Any]]: The GeoIP record if found, None otherwise.
-        """
-        try:
-            ip_obj = ipaddress.ip_address(ip_str)
-            ip_packed = ip_obj.packed
-            ver = 4 if NetworkTool.is_ipv4(ip_str) else 6
-            query = (
-                f"select "
-                f" ans_number,country_code,ans_description,source,network,broadcast,version,prefix,geo_score"
-                f" from {self.table_name}"
-                f" where idx_s <= ? and idx_e >= ? and version=? "
-                f" order by geo_score desc, prefix desc"
-                f" limit 1"
-            )
-            r = self._query(query, params=(ip_packed, ip_packed, ver), fetch=True)
-            return r[0] if r else None
-        except Exception as e:
-            logger.error(f"Error finding Geo data for IP {ip_str}: {str(e)}")
             raise

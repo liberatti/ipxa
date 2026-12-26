@@ -1,0 +1,87 @@
+<div class="settings-modal">
+  <div class="settings-modal-header">
+    <div class="modal-title-group">
+      <mat-icon class="modal-header-icon">settings</mat-icon>
+      <div>
+        <h3 class="modal-title" translate="SETTINGS.TITLE"></h3>
+        <p class="modal-subtitle" translate="SETTINGS.SUBTITLE"></p>
+      </div>
+    </div>
+    <button mat-icon-button mat-dialog-close class="modal-close-btn" [disabled]="isBusy"
+      [attr.aria-label]="'SETTINGS.ARIA_CLOSE' | translate">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <div class="settings-modal-body">
+    @if (isBusy) {
+      <mat-progress-bar mode="indeterminate" class="data-progress"></mat-progress-bar>
+    }
+
+    <div class="data-section">
+      <div class="data-section-header">
+        <h4 class="data-section-title" translate="SETTINGS.DATA.UPDATE_TITLE"></h4>
+        <p class="data-section-desc" translate="SETTINGS.DATA.UPDATE_DESCRIPTION"></p>
+      </div>
+      <div class="data-section-actions">
+        <button mat-flat-button color="primary" type="button" (click)="updateNow()" [disabled]="isBusy">
+          <mat-icon>sync</mat-icon>
+          <span translate="SETTINGS.DATA.UPDATE_BUTTON"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="data-section">
+      <div class="data-section-header">
+        <h4 class="data-section-title" translate="SETTINGS.DATA.EXPORT_TITLE"></h4>
+        <p class="data-section-desc" translate="SETTINGS.DATA.EXPORT_DESCRIPTION"></p>
+      </div>
+      <div class="data-section-actions">
+        <button mat-flat-button color="primary" type="button" (click)="exportFeeds()" [disabled]="isBusy">
+          <mat-icon>download</mat-icon>
+          <span translate="SETTINGS.DATA.EXPORT_BUTTON"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="data-section">
+      <div class="data-section-header">
+        <h4 class="data-section-title" translate="SETTINGS.DATA.IMPORT_TITLE"></h4>
+        <p class="data-section-desc" translate="SETTINGS.DATA.IMPORT_DESCRIPTION"></p>
+      </div>
+      <div class="import-picker">
+        <input #fileInput type="file" accept=".json,application/json" hidden (change)="onFileSelected($event)">
+        <button mat-stroked-button type="button" (click)="fileInput.click()" [disabled]="isBusy">
+          <mat-icon>upload_file</mat-icon>
+          <span translate="SETTINGS.DATA.SELECT_FILE"></span>
+        </button>
+        <span class="import-filename">
+          {{ selectedFileName || ('SETTINGS.DATA.NO_FILE' | translate) }}
+        </span>
+      </div>
+      <div class="data-section-actions">
+        @if (pendingFeeds) {
+          <span class="import-count">
+            {{ 'SETTINGS.DATA.IMPORT_COUNT' | translate:{ count: pendingFeeds.length } }}
+          </span>
+        }
+        <button mat-flat-button color="primary" type="button" (click)="importFeeds()"
+          [disabled]="!pendingFeeds || isBusy">
+          <mat-icon>publish</mat-icon>
+          <span translate="SETTINGS.DATA.IMPORT_BUTTON"></span>
+        </button>
+      </div>
+    </div>
+
+    @if (statusMessage) {
+      <div class="data-status" [class.data-status-error]="statusError" role="status">
+        <mat-icon>{{ statusError ? 'error_outline' : 'check_circle_outline' }}</mat-icon>
+        <span>{{ statusMessage }}</span>
+      </div>
+    }
+  </div>
+
+  <div class="settings-modal-actions">
+    <button mat-button mat-dialog-close [disabled]="isBusy" translate="SETTINGS.CLOSE"></button>
+  </div>
+</div>

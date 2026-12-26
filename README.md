@@ -1,107 +1,106 @@
 <div align="center">
 
-<img src="web/assets/logo.png" alt="IPXA Logo" width="84">
+<img src="web/assets/logo.png" alt="IPXA Logo" width="88">
 
 # IPXA
 
-**High-Performance Threat Intelligence, GeoIP & RBL Orchestration Platform**
+### IP Reputation, GeoIP & RBL Threat Intelligence Platform
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=flat-square)](https://opensource.org/licenses/Apache-2.0)
-[![Docker Pulls](https://img.shields.io/docker/pulls/liberatti/ipxa?style=flat-square&logo=docker&logoColor=white&color=2496ED)](https://hub.docker.com/r/liberatti/ipxa)
-[![Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-0ea5e9?style=flat-square&logo=github)](https://liberatti.github.io/ipxa/)
-[![Sponsor](https://img.shields.io/badge/Sponsor-♥-ea4aaa?style=flat-square&logo=github)](https://github.com/sponsors/liberatti)
+**Self-hosted, private-by-design threat intelligence aggregation with sub-5ms IP reputation queries, MaxMind & ip2asn GeoIP/ASN lookups, and orchestration for 31 curated RBL and allowlist feeds.**
 
-[Highlights](#-key-highlights) • [Snapshots](#-application-snapshots) • [Performance](#-performance--load-benchmark) • [Quick Deploy](#️-quick-deploy) • [Edge Hooks](#-server-integrations-edge-hooks) • [REST API](#-rest-api-reference) • [Feeds Catalog](#-integrated-feeds-catalog-config) • [Developer Guide](README-DEV.md)
+[![Documentation](https://img.shields.io/badge/Docs-User%20Guide-0079B8.svg?style=flat-square&logo=readthedocs&logoColor=white)](https://liberatti.github.io/ipxa/)
+[![License](https://img.shields.io/badge/License-Apache%202.0-2563EB.svg?style=flat-square)](LICENSE)
+[![Docker Pulls](https://img.shields.io/docker/pulls/liberatti/ipxa?style=flat-square&logo=docker&logoColor=white&color=0EA5E9)](https://hub.docker.com/r/liberatti/ipxa)
+![Platforms](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-1E293B?style=flat-square&logo=linux&logoColor=white)
+[![RPM Packages](https://img.shields.io/badge/RPM-EL8%20%7C%20EL9%20%7C%20EL10-10B981?style=flat-square&logo=redhat&logoColor=white)](https://github.com/liberatti/ipxa/releases)
+[![DEB Packages](https://img.shields.io/badge/DEB-Ubuntu%2022%20%7C%2024%20%7C%2026-E95420?style=flat-square&logo=ubuntu&logoColor=white)](https://github.com/liberatti/ipxa/releases)
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%99%A5-EA4AAA?style=flat-square&logo=github)](https://github.com/sponsors/liberatti)
 
-</div>
-
----
-
-**IPXA** is a private-by-design platform for threat intelligence aggregation. It provides instant IP reputation queries, GeoIP lookups, and orchestration for **31 pre-configured feeds** (16 Real-time Blackhole Lists, 11 trusted bypass/allowlists, and 4 GeoIP/ASN providers), running entirely on your own infrastructure with zero cloud dependencies and high-throughput in-memory lookups.
-
----
-
-## 📸 Application Snapshots
-
-| Feeds & Reputation Dashboard | IP Intelligence Inspector |
-| :---: | :---: |
-| ![Feeds Dashboard](.github/pages/src/assets/screenshot-01.png) | ![IP Details Inspector](.github/pages/src/assets/screenshot-02.png) |
-| *Manage threat feeds, risk scores, CIDRs, and allowlists with real-time cache stats.* | *Detailed inspection covering GeoIP, ASN, threat scoring, and matched RBL reasons.* |
-
----
-
-## 📊 Performance & Load Benchmark
-
-<!-- PERF_SUMMARY_START -->
-Tested with **100 simultaneous users** (56,295 requests): **1,865 req/s** throughput, **45 ms** typical response time, and **100.00%** success rate.
-<!-- PERF_SUMMARY_END -->
-
-<div align="center">
-
-![IPXA Performance Benchmark](.github/pages/src/assets/performance-chart.svg)
+[User Guide](https://liberatti.github.io/ipxa/) •
+[Key Capabilities](#-key-capabilities) •
+[Architecture](#%EF%B8%8F-architecture) •
+[Quick Start](#-quick-start) •
+[Visual Tour](#-visual-tour) •
+[Edge Hooks](#-server-integrations-edge-hooks) •
+[REST API](#-rest-api-reference) •
+[Feeds Catalog](#-integrated-feeds-catalog-config) •
+[Developer Guide](README-DEV.md) •
+[Security Policy](SECURITY.md)
 
 </div>
 
-- **Throughput (`req/s`)**: How many IP lookups the server handles per second.
-- **Min / Avg**: Fastest (cached) and overall average response time in milliseconds.
-- **p95 Latency**: Response time under which `95%` of all requests finish.
-- **Success Rate**: Percentage of requests completed with HTTP `200 OK` without errors.
+---
+
+## ✨ Why IPXA?
+
+Checking IP reputation against third-party SaaS APIs introduces network latency, per-request billing, rate limits, and privacy exposure. **IPXA** brings the entire threat intelligence pipeline inside your own infrastructure — combining in-memory `PyTricia` radix lookups, thread-safe `TTLCache`, **31 pre-configured feeds** (16 RBLs, 11 trusted allowlists, 4 GeoIP/ASN providers), and a bilingual (`en_US` / `pt_BR`) Angular Material management console.
 
 ---
 
-## ⚡ Key Highlights
+## 🚀 Key Capabilities
 
-- 🚀 **High Throughput & Low Latency**: In-memory `PyTricia` radix lookups + thread-safe `TTLCache` (`1,500+ req/s` sustained).
-- 🔒 **100% Private & On-Premise**: No queries, metadata, or IP addresses ever leave your network. Air-gap friendly.
-- 💰 **Zero Cost & No Rate Limits**: Self-hosted alternative to expensive SaaS IP intelligence APIs.
-- 🛡️ **RBL & Allowlist Orchestration**: Dynamic ingestion of **31 curated feeds** across threat RBLs, trusted crawlers/CDNs, and GeoIP/ASN databases.
-- 🔌 **Edge Server Integrations**: Native Lua middleware hooks for Apache (`mod_lua`) and OpenResty / Nginx.
-- 🎨 **Modern Material UI**: Clean Light interface built with Angular Material M3 tokens and responsive mobile cards.
-- 🌐 **Multi-Language (i18n)**: Full runtime internationalization supporting English (`en_US`) and Portuguese (`pt_BR`).
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🌍 Local GeoIP & ASN Enrichment</h3>
+      <p>Zero-latency integration with <strong>MaxMind GeoLite2</strong>, <strong>IPInfo Lite</strong>, <strong>ip2asn</strong>, and <strong>IPverse</strong> datasets for country, continent, coordinate, and ASN resolution without external API rate limits.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🛡️ 31 Curated RBL & Allowlist Feeds</h3>
+      <p>Automated synchronization of <strong>16 threat feeds</strong> (FireHOL, Cisco Talos, DShield, Abuse.ch Feodo & SSLBL, Spamhaus DROP, Emerging Threats, Tor) and <strong>11 trusted bypass lists</strong> (Cloudflare, Bingbot, Applebot, RFC1918).</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>⚡ High-Throughput Specialized APIs</h3>
+      <p>In-memory <code>PyTricia</code> radix tree + <code>TTLCache</code> delivering <strong>1,865 req/s</strong> across dedicated endpoints for full metadata (<code>/info</code>), security checks (<code>/check</code>), and headless proxy scoring (<code>/quick</code>).</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🔌 Native Edge Server Lua Hooks</h3>
+      <p>Drop-in middleware hooks for <strong>Apache (<code>mod_lua</code>)</strong> and <strong>OpenResty / Nginx</strong> with shared in-memory caching and standardized JSON <code>403 Forbidden</code> error responses with unique <code>request_id</code> tracking.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🎨 Modern Admin Console & Auth</h3>
+      <p>Responsive Angular Material M3 dashboard for live feed curation, CIDR embedding, provider credentials, and interactive IP inspection — secured with JWT (<code>HttpOnly</code> refresh cookie) and <code>x-api-key</code>.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🔒 100% Private & NXGuard Ready</h3>
+      <p>Air-gap friendly execution where zero queries, IP addresses, or metadata ever leave your network. Powers real-time GeoIP and RBL pre-flight checks natively inside <a href="https://liberatti.github.io/nxguard/">NXGuard WAF</a>.</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## 🎨 Admin Management Dashboard
-
-The **Admin Dashboard** (accessible at `/ipxa/admin`) provides a high-contrast web interface for:
-- Live threat feed orchestration (remote URL sync, manual CIDR embedding, and per-provider credentials for `ipinfo`, `iblocklist`, and `maxmind`).
-- Interactive IP intelligence lookup with GeoIP, ASN, risk evaluation, and matched feeds.
-- Full session security with JWT authentication (`HttpOnly` refresh cookie + in-memory access token).
-
-> [!WARNING]
-> Change the default `ADMIN_PASSWORD`, `API_KEY`, and `JWT_SECRET_KEY` before exposing IPXA outside localhost.
-
-| Variable | Description | Default Value |
-| :--- | :--- | :--- |
-| `ADMIN_EMAIL` | Administrator login email | `admin@local` |
-| `ADMIN_PASSWORD` | Administrator login password | `admin` |
-| `API_KEY` | Default API key for service calls | `dev_api_key` |
-
----
-
-## 🧠 How It Works
+## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
-    A["Edge Proxy (Nginx / Apache)"] -->|"GET /api/ip/info or /quick"| B["IPXA API (Gunicorn + TTLCache)"]
+    A["Edge Proxy (Nginx / Apache / NXGuard)"] -->|"GET /api/ip/info or /quick"| B["IPXA API (Gunicorn + TTLCache)"]
     B -->|"In-Memory Radix Lookup"| C["PyTricia (RBL & GeoIP)"]
     C -->|"O(1) Row Fetch & Enrichment"| D["SQLite + MaxMind .mmdb"]
-    E["Scheduled Sync (6h)"] -->|"Updates Feeds"| D
+    E["Scheduled Sync (Hourly / Daily)"] -->|"Updates Feeds"| D
 ```
+
+- **Lookup Path**: Requests hit `TTLCache` first; on cache miss, `PyTricia` evaluates trusted bypass lists, active RBLs, and GeoIP/ASN prefixes in memory, returning both JSON and lightweight `x-risk-score` / `x-country-code` / `x-trusted` headers.
+- **Control Plane**: The Flask REST API and Angular dashboard manage feed schedules, custom CIDR lists, and provider credentials without restarting workers.
 
 ---
 
-## 🛠️ Quick Deploy
+## 🚦 Quick Start
 
-### Docker Compose
+### Option 1: Docker Compose (Recommended)
 
 ```yaml
 volumes:
   data:
 
 services:
-  app:
+  ipxa:
     image: liberatti/ipxa:latest
+    container_name: ipxa
     ports:
       - "5000:5000"
     environment:
@@ -119,34 +118,91 @@ services:
     restart: unless-stopped
 ```
 
-Run the container:
 ```bash
 docker compose up -d
 ```
-Access the Dashboard at: **`http://localhost:5000/ipxa`**
 
-<details>
-<summary><strong>Optional Environment Variables (Performance & GeoIP Providers)</strong></summary>
+- **Admin Dashboard:** [http://localhost:5000/ipxa](http://localhost:5000/ipxa)
+- **Initial Credentials:** `admin@local` / `admin`
+- **Default API Key:** `dev_api_key`
 
-| Variable | Description | Default |
+> [!IMPORTANT]
+> Always replace `ADMIN_PASSWORD`, `API_KEY`, and `JWT_SECRET_KEY` with strong random values before exposing IPXA outside localhost.
+
+### Option 2: Native Linux Packages (RPM & DEB)
+
+Pre-built packages for **Enterprise Linux 8 / 9 / 10 (`.rpm`)** and **Ubuntu 22.04 / 24.04 / 26.04 (`.deb`)** are published with every release on **[GitHub Releases](https://github.com/liberatti/ipxa/releases)**:
+
+```bash
+# Enterprise Linux (EL8 / EL9 / EL10)
+sudo dnf install ./ipxa-*.rpm && sudo systemctl enable --now ipxa
+
+# Ubuntu (22.04 / 24.04 / 26.04)
+sudo apt install ./ipxa_*.deb && sudo systemctl enable --now ipxa
+```
+
+---
+
+## 📸 Visual Tour
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Feeds &amp; Reputation Dashboard</strong><br>
+      <sub>Manage threat feeds, risk scores, CIDRs, and allowlists with real-time cache stats.</sub><br><br>
+      <img src=".github/pages/docs/public/assets/screenshot-01.png" alt="IPXA Feeds Dashboard">
+    </td>
+    <td width="50%" valign="top">
+      <strong>IP Intelligence Inspector</strong><br>
+      <sub>Detailed inspection covering GeoIP, ASN, threat scoring, and matched RBL reasons.</sub><br><br>
+      <img src=".github/pages/docs/public/assets/screenshot-02.png" alt="IPXA IP Details Inspector">
+    </td>
+  </tr>
+</table>
+
+### Performance & Load Benchmark
+
+<!-- PERF_SUMMARY_START -->
+Tested with **100 simultaneous users** (56,295 requests): **1,865 req/s** throughput, **45 ms** typical response time, and **100.00%** success rate.
+<!-- PERF_SUMMARY_END -->
+
+<div align="center">
+
+![IPXA Performance Benchmark](.github/pages/docs/public/assets/performance-chart.svg)
+
+</div>
+
+| Metric | Meaning |
+| :--- | :--- |
+| **Throughput (`req/s`)** | IP reputation lookups handled per second under load |
+| **Min / Avg** | Fastest (cached) and overall average response time in milliseconds |
+| **p95 Latency** | Latency ceiling under which `95%` of all requests complete |
+| **Success Rate** | Percentage of requests completed with HTTP `200 OK` and zero errors |
+
+---
+
+## ⚙️ Configuration
+
+| Variable | Default | Description |
 | :--- | :--- | :--- |
-| `WORKERS` / `THREADS` | Gunicorn worker processes & threads per worker | `4` / `4` |
-| `CACHE_SIZE` / `CACHE_TTL` | Max cached IP entries per worker & TTL (seconds) | `10000` / `30` |
-| `MAXMIND_ACCOUNT_ID` / `MAXMIND_LICENSE_KEY` | Credentials for MaxMind GeoLite2 `.mmdb` sync | `None` |
-| `IPINFO_TOKEN` | API token for IPInfo Lite GeoIP dataset | `None` |
-| `IBLOCKLIST_USERNAME` / `IBLOCKLIST_PASSWORD` | Credentials for iBlocklist feeds | `None` |
-
-</details>
+| `ADMIN_EMAIL` | `admin@local` | Initial administrator login email |
+| `ADMIN_PASSWORD` | `admin` | Initial administrator login password |
+| `API_KEY` | `dev_api_key` | Default API key for `x-api-key` service authentication |
+| `JWT_SECRET_KEY` | *(required in prod)* | Secret used to sign JWT tokens consistently across all Gunicorn workers |
+| `SECURITY_ENABLED` | `true` | Enable/disable authentication enforcement on API endpoints |
+| `WORKERS` / `THREADS` | `4` / `4` | Gunicorn worker processes and threads per worker |
+| `CACHE_SIZE` / `CACHE_TTL` | `10000` / `30` | Maximum cached IP entries per worker and TTL in seconds |
+| `MAXMIND_ACCOUNT_ID` / `MAXMIND_LICENSE_KEY` | `None` | Credentials for MaxMind GeoLite2 `.mmdb` sync |
+| `IPINFO_TOKEN` | `None` | API token for IPInfo Lite GeoIP dataset |
+| `IBLOCKLIST_USERNAME` / `IBLOCKLIST_PASSWORD` | `None` | Credentials for iBlocklist feeds |
 
 ---
 
 ## 🔗 Server Integrations (Edge Hooks)
 
-IPXA provides native middleware hooks to enforce threat blocking at the web server edge before traffic hits backend application workers. Blocked requests return standardized JSON error payloads with unique `request_id` tracking for security auditing.
+IPXA provides native Lua hooks to enforce IP blocking at the web server edge before traffic reaches backend workers.
 
 ### Apache (`mod_lua`)
-
-Evaluate incoming client IPs in Apache using `mod_lua`:
 
 ```apacheconf
 <VirtualHost *:80>
@@ -165,11 +221,9 @@ Evaluate incoming client IPs in Apache using `mod_lua`:
 </VirtualHost>
 ```
 
-*(See [hooks/httpd/](hooks/httpd/) for configuration and Dockerfile).*
+*Full setup and Dockerfile in [hooks/httpd/](hooks/httpd/).*
 
 ### OpenResty / Nginx
-
-Ultra-low latency edge inspection with shared in-memory dictionary caching:
 
 ```nginx
 http {
@@ -192,7 +246,7 @@ http {
 }
 ```
 
-*(See [hooks/openresty/nginx.conf](hooks/openresty/nginx.conf) and [hooks/openresty/Dockerfile](hooks/openresty/Dockerfile) for working examples).*
+*Full example in [hooks/openresty/nginx.conf](hooks/openresty/nginx.conf) and [hooks/openresty/Dockerfile](hooks/openresty/Dockerfile).*
 
 ### Standardized JSON Error Response
 
@@ -209,41 +263,17 @@ http {
 
 ## 📡 REST API Reference
 
-All protected endpoints accept either `x-api-key: dev_api_key` or `Authorization: Bearer <access_token>` (when `SECURITY_ENABLED=true`).
+Protected endpoints accept either `x-api-key: <api_key>` or `Authorization: Bearer <access_token>` (when `SECURITY_ENABLED=true`).
 
-### 1. Authentication (JWT)
-`POST /ipxa/api/oauth/login`
-
-```json
-{
-  "email": "admin@local",
-  "password": "admin"
-}
-```
-
-Response:
-```json
-{
-  "access_token": "<jwt_access_token>",
-  "refresh_token": "<jwt_refresh_token>",
-  "expires_in": 3600,
-  "token_type": "bearer"
-}
-```
-
-To refresh the access token, call `GET /ipxa/api/oauth/token` with header `Refresh-Token: <refresh_token>`.
-
-### 2. Full IP Info
-`GET /ipxa/api/ip/info/{address}`  
-Header: `x-api-key: dev_api_key`
-
-Returns complete GeoIP, ASN information, risk score, and matched RBL reasons.
-
-Response headers:
-- `x-risk-score: 9`
-- `x-cache: miss`
-- `x-country-code: CN`
-- `x-trusted: False`
+| Endpoint | Purpose | Response Headers |
+| :--- | :--- | :--- |
+| `POST /ipxa/api/oauth/login` | Authenticate and receive JWT `access_token` + `HttpOnly` refresh cookie | — |
+| `GET /ipxa/api/oauth/token` | Rotate refresh token and issue a fresh `access_token` | — |
+| `GET /ipxa/api/ip/info/{ip}` | Full GeoIP, ASN, risk score, and matched RBL reasons | `x-risk-score`, `x-cache`, `x-country-code`, `x-trusted` |
+| `GET /ipxa/api/ip/check/{ip}` | Compact threat reputation, risk score, and trigger list | `x-risk-score`, `x-cache`, `x-trusted` |
+| `GET /ipxa/api/ip/quick/{ip}` | Headless firewall/proxy decision (`{"risk_score": 9}`) | `x-risk-score`, `x-cache`, `x-trusted` |
+| `GET /ipxa/api/feed` | List, export (`text/plain`), create, update, or delete feeds | — |
+| `GET /ipxa/api/config/stats` | System configuration, GeoIP status, and runtime cache stats | — |
 
 <details>
 <summary><strong>Example <code>GET /ipxa/api/ip/info/14.152.94.1</code> JSON response</strong></summary>
@@ -285,18 +315,11 @@ Response headers:
 
 </details>
 
-### 3. Security Check
-`GET /ipxa/api/ip/check/{address}`  
-Header: `x-api-key: dev_api_key`
-
-Simplified response focused on threat reputation and trigger list.
-
-Response headers:
-- `x-risk-score: 9`
-- `x-cache: miss`
-- `x-trusted: False`
+<details>
+<summary><strong>Example <code>GET /ipxa/api/ip/check/14.152.94.1</code> and <code>/quick/14.152.94.1</code> responses</strong></summary>
 
 ```json
+// GET /ipxa/api/ip/check/14.152.94.1
 {
   "ip": "14.152.94.1",
   "reasons": [
@@ -306,46 +329,10 @@ Response headers:
 }
 ```
 
-### 4. Quick Decision (Headless)
-`GET /ipxa/api/ip/quick/{address}`  
-Header: `x-api-key: dev_api_key`
-
-Optimized for firewalls and proxies. Returns risk score in JSON and response headers:
-- `x-risk-score: 9`
-- `x-cache: miss`
-- `x-trusted: False`
-
 ```json
+// GET /ipxa/api/ip/quick/14.152.94.1
 {
   "risk_score": 9
-}
-```
-
-### 5. Feeds & System Stats
-- `GET /ipxa/api/feed?type=reputation&page=1&per_page=10` — List feeds (paginated)
-- `GET /ipxa/api/feed/{name}` — Export a feed in plain text (`text/plain`)
-- `POST /ipxa/api/feed` / `PUT /ipxa/api/feed/{id}` / `DELETE /ipxa/api/feed/{id}` — Manage feeds
-- `GET /ipxa/api/config` / `GET /ipxa/api/config/geo` / `GET /ipxa/api/config/stats` — System config and runtime counters
-
-<details>
-<summary><strong>Example <code>GET /ipxa/api/feed?type=reputation&page=1&per_page=10</code> JSON response</strong></summary>
-
-```json
-{
-  "feeds": [
-    {
-      "id": 1,
-      "name": "firehol_level1",
-      "type": "reputation",
-      "source": "https://iplists.firehol.org/files/firehol_level1.netset",
-      "description": "FireHOL Level 1"
-    }
-  ],
-  "pagination": {
-    "total": 1,
-    "page": 1,
-    "per_page": 10
-  }
 }
 ```
 
@@ -410,6 +397,14 @@ All feeds below are pre-configured in [`config/`](config/) and can be enabled, c
 
 ---
 
+## 🛠️ Contributing & Developer Documentation
+
+Looking to run IPXA locally, build `.rpm` / `.deb` packages, execute Locust benchmarks, edit the VitePress docs, or understand the CI/CD release pipeline?
+
+👉 Read the **[Developer & Maintainer Guide (README-DEV.md)](README-DEV.md)**.
+
+---
+
 ## ⚖️ Limitation of Liability
 
 **Disclaimer of Warranty**: This software is provided "AS IS", without warranty of any kind, express or implied. The author(s) and contributor(s) shall not be liable for any claim, damages, or other liability, whether in an action of contract, tort, or otherwise, arising from, out of, or in connection with the software or the use or other dealings in the software.
@@ -420,4 +415,8 @@ All feeds below are pre-configured in [`config/`](config/) and can be enabled, c
 
 ## 📄 License
 
-This project is licensed under the Apache License 2.0. See the [LICENSE](LICENSE) file for details.
+Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) for full details.
+
+<div align="center">
+  <sub>Developed with ❤️ by <strong>Gustavo Liberatti</strong></sub>
+</div>

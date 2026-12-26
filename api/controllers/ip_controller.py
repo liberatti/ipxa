@@ -1,6 +1,7 @@
 import os
 import sqlite3
 import threading
+import time
 
 from api.middleware.controllers.base_controller import response_data, has_any_authority
 from api.middleware.logging_manager import logger
@@ -8,6 +9,7 @@ from flask import Blueprint, Response
 from geoip2 import database
 
 import config
+from api.tasks import set_task_status
 from api.tools.common import enrich_country, cached
 from api.tools.ip_index import geoip_index, rbl_index
 from api.tools.network_tool import NetworkTool
@@ -66,6 +68,9 @@ def _get_mmdb_reader(db_name: str):
 
 def warm_indexes() -> None:
     """Preload MaxMind readers and PyTricia indexes using a temporary connection."""
+    set_task_status(warming=True)
+    start_time = time.monotonic()
+    logger.info("Starting IP index warm-up...")
     for db_name in ["ASN", "City"]:
         _get_mmdb_reader(db_name)
     conn = None
@@ -81,6 +86,9 @@ def warm_indexes() -> None:
     finally:
         if conn is not None:
             conn.close()
+        set_task_status(warming=False)
+        elapsed = time.monotonic() - start_time
+        logger.info(f"IP index warm-up completed in {elapsed:.2f}s.")
 
 
 def _fill_org(info: dict) -> dict:
@@ -173,8 +181,7 @@ def _fill_geo(info: dict) -> dict:
             }
         )
 
-        for field in ["source", "idx_s", "idx_e"]:
-            geoip.pop(field, None)
+        geoip.pop("source", None)
 
         enrich_country(geoip)
     info.update({"location": geoip})
@@ -216,8 +223,6 @@ def _build_ip_info(ip: str) -> dict:
         pass
 
     net_info = NetworkTool.extract_network_info(ip, prefix=32)
-    net_info.pop("idx_s", None)
-    net_info.pop("idx_e", None)
     ipd.update(net_info)
 
     return {
