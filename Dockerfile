@@ -11,7 +11,7 @@ COPY *.json /app/web/
 
 RUN npm run build
 
-FROM --platform=$TARGETPLATFORM alpine:3.23.3 AS main
+FROM --platform=$TARGETPLATFORM alpine:3.25.1 AS main
 
 RUN apk add --no-cache \
     python3 \
