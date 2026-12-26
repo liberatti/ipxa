@@ -2,7 +2,7 @@ name: CI / documentation
 
 on:
   push:
-    branches: [ "v*-rc", "v*-fix"]
+    branches: [ "v*-rc", "v*-fix" ]
     paths:
       - ".github/pages/**"
   workflow_dispatch:
@@ -32,11 +32,11 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./.github/pages
-        run: npm install --legacy-peer-deps
+        run: npm ci
 
-      - name: Build Angular
+      - name: Build VitePress
         working-directory: ./.github/pages
-        run: npm run build -- --base-href /ipxa/
+        run: npm run build
 
       - name: Setup Pages
         uses: actions/configure-pages@v5  # nosemgrep: yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag

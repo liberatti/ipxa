@@ -17,16 +17,18 @@ jobs:
   cleanup:
     runs-on: ubuntu-latest
     steps:
-      - name: Delete caches unused > 1 day or exceeding 1 GB budget
+      - name: Delete caches unused > 1 day or exceeding 512 MB budget
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
           cutoff=$(date -d "1 day ago" +%s)
-          max_bytes=$((1 * 1024 * 1024 * 1024))
+          max_bytes=$((512 * 1024 * 1024))
 
-          gh api --paginate "/repos/$GH_REPO/actions/caches?per_page=100" | jq -s -r --argjson cutoff "$cutoff" --argjson max_bytes "$max_bytes" '
-            def ts: ((.last_accessed_at // .created_at) | fromdateiso8601);
+          caches_json=$(gh api --paginate "/repos/$GH_REPO/actions/caches?per_page=100")
+          echo "$caches_json" | jq -s -r --argjson cutoff "$cutoff" --argjson max_bytes "$max_bytes" '
+            def ts: ((.last_accessed_at // .created_at) | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601);
             [ .[] | .actions_caches[] ]
             | (map(select(ts < $cutoff) | .id)) as $expired
             | (map(select(ts >= $cutoff)) | sort_by(ts) | reverse) as $active
@@ -51,12 +53,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
           cutoff=$(date -d "1 day ago" +%s)
 
-          gh api --paginate "/repos/$GH_REPO/actions/artifacts" \
-            | jq -r --argjson cutoff "$cutoff" '
-              .artifacts[]
-              | select((.created_at | fromdateiso8601) < $cutoff)
+          artifacts_json=$(gh api --paginate "/repos/$GH_REPO/actions/artifacts?per_page=100")
+          echo "$artifacts_json" | jq -s -r --argjson cutoff "$cutoff" '
+              [ .[] | .artifacts[] ]
+              | .[]
+              | select((.created_at | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) < $cutoff)
               | "\(.id)\t\(.name)"
             ' | while IFS=$'\t' read -r id name; do
               if [ -n "$id" ]; then
@@ -65,17 +69,19 @@ jobs:
               fi
             done
 
-      - name: Delete workflow runs older than 30 days
+      - name: Delete workflow runs older than 7 days
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          cutoff=$(date -d "30 days ago" +%s)
+          set -euo pipefail
+          cutoff=$(date -d "7 days ago" +%s)
 
-          gh api --paginate "/repos/$GH_REPO/actions/runs?per_page=100" \
-            | jq -r --argjson cutoff "$cutoff" '
-              .workflow_runs[]
-              | select(.status == "completed" and (.created_at | fromdateiso8601) < $cutoff)
+          runs_json=$(gh api --paginate "/repos/$GH_REPO/actions/runs?per_page=100")
+          echo "$runs_json" | jq -s -r --argjson cutoff "$cutoff" '
+              [ .[] | .workflow_runs[] ]
+              | .[]
+              | select(.status == "completed" and (.created_at | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) < $cutoff)
               | .id
             ' | while read -r id; do
               if [ -n "$id" ]; then
